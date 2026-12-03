@@ -24,6 +24,13 @@ class DependencyCatalogueTest extends TestCase
         'invoices', 'payments', 'fee_types', 'audit_logs', 'admission_stage_progress',
     ];
 
+    /**
+     * Deliberate exceptions, "type:key": a major programme's admission steps
+     * are always deleted with it (product decision, 2026-12-03), and
+     * applicants' progress on them goes too.
+     */
+    private const HISTORY_REMOVAL_ALLOWED = ['major_program:admission_stage_progress.step_id'];
+
     private function subject(string $type, array $facts = []): Subject
     {
         return new Subject($type, 1, SubjectResolver::TYPES[$type]['table'], 'X', null, [], [10], null, $facts + ['parentId' => 5]);
@@ -53,7 +60,7 @@ class DependencyCatalogueTest extends TestCase
                 $this->assertSame(count($keys), count(array_unique($keys)), "$type: duplicate group key");
 
                 foreach ($groups as $g) {
-                    if ($g->bucket === DependencyGroup::REMOVED) {
+                    if ($g->bucket === DependencyGroup::REMOVED && ! in_array("$type:{$g->key}", self::HISTORY_REMOVAL_ALLOWED, true)) {
                         $this->assertNotContains($g->table, self::NEVER_REMOVED, "$type: {$g->key} would delete history");
                     }
                     if ($g->bucket === DependencyGroup::REASSIGN) {
@@ -67,7 +74,7 @@ class DependencyCatalogueTest extends TestCase
     public function test_contract_rules_for_required_and_optional_groups(): void
     {
         $required = [
-            'major_program' => ['user_roles.major_program_id', 'fee_types.major_program_id', 'settlement_accounts.major_program_id', 'academic_sessions.major_program_id', 'grading_schemes.major_program_id', 'admission_step_definitions.major_program_id', 'admission_program_choices.major_program_id', 'grade_pull_jobs.major_program_id', 'gateway_assignment_history.major_program_id', 'promotion_runs.major_program_id'],
+            'major_program' => ['user_roles.major_program_id', 'fee_types.major_program_id', 'settlement_accounts.major_program_id', 'academic_sessions.major_program_id', 'grading_schemes.major_program_id', 'admission_program_choices.major_program_id', 'grade_pull_jobs.major_program_id', 'gateway_assignment_history.major_program_id', 'promotion_runs.major_program_id'],
             'program' => ['students.program_id', 'admissions.program_id', 'admission_applications.program_id', 'cohorts.program_id', 'fee_types.program_id', 'admission_program_choices.program_id'],
             'level' => ['students.current_level_id', 'courses.level_id', 'fee_types.level_id'],
             'academic_unit_type' => ['academic_units.type_id'],
@@ -110,6 +117,18 @@ class DependencyCatalogueTest extends TestCase
         $this->assertSame(DependencyGroup::REMOVED, $find(false)->bucket);
         $this->assertSame(DependencyGroup::REASSIGN, $find(true)->bucket);
         $this->assertTrue($find(true)->required);
+    }
+
+    public function test_major_programme_steps_are_always_removed_never_reassigned(): void
+    {
+        $buckets = [];
+        foreach (DependencyCatalogue::for($this->subject('major_program')) as $g) {
+            $buckets[$g->key] = $g->bucket;
+        }
+
+        foreach (['admission_step_definitions.major_program_id', 'admission_form_fields.admission_step_definition_id', 'admission_stage_progress.step_id'] as $key) {
+            $this->assertSame(DependencyGroup::REMOVED, $buckets[$key] ?? null, "major_program: $key must be removed");
+        }
     }
 
     public function test_child_units_of_a_standalone_unit_default_to_its_parent(): void

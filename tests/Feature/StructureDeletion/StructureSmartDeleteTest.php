@@ -416,4 +416,42 @@ class StructureSmartDeleteTest extends TestCase
         $builtIn = $this->impact($sa, 'academic_unit_type', $this->unitType('FACULTY'));
         $this->assertFalse($builtIn['canDelete']);
     }
+
+    public function test_major_program_delete_removes_its_admission_steps_without_asking_for_a_target(): void
+    {
+        $sa = $this->user('super_admin');
+        $i = $this->ids;
+        $u = $this->u;
+
+        $step = fn (int $mp, string $key) => (int) DB::table('admission_step_definitions')->insertGetId(['group' => 'FORM', 'step_key' => "$key$u", 'step_order' => 1, 'label' => "Step $key", 'major_program_id' => $mp]);
+        $stepA = $step($i['mp'], 'A');
+        $stepB = $step($i['mp'], 'B');
+        $otherStep = $step($i['mp2'], 'A');
+        $field = (int) DB::table('admission_form_fields')->insertGetId(['admission_step_definition_id' => $stepA, 'key' => "f$u", 'label' => 'F', 'type' => 'TEXT', 'order' => 1]);
+
+        // An applicant already progressed on one of them (session belongs to the other major programme).
+        $session = (int) DB::table('academic_sessions')->insertGetId(['name' => "S$u", 'start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'major_program_id' => $i['mp2']]);
+        $applicant = $this->user('super_admin');
+        $progress = (int) DB::table('admission_stage_progress')->insertGetId(['user_id' => $applicant->id, 'session_id' => $session, 'step_id' => $stepA, 'stage_key' => "A$u", 'status' => 'COMPLETED']);
+
+        $impact = $this->impact($sa, 'major_program', $i['mp']);
+        $this->assertArrayNotHasKey('admission_step_definitions.major_program_id', $this->keys($impact, 'reassign'));
+        $removed = $this->keys($impact, 'removed');
+        $this->assertSame(2, $removed['admission_step_definitions.major_program_id']);
+        $this->assertSame(1, $removed['admission_form_fields.admission_step_definition_id']);
+        $this->assertSame(1, $removed['admission_stage_progress.step_id']);
+
+        // No reassignment given for the steps: the delete still goes through.
+        $this->smartDelete($sa, 'major_program', $i['mp'], [
+            'impactId' => $impact['impactId'],
+            'confirmation' => $impact['confirmationText'],
+            'reassignments' => [],
+        ])->assertOk();
+
+        $this->assertDatabaseMissing('major_programs', ['id' => $i['mp']]);
+        $this->assertSame(0, DB::table('admission_step_definitions')->whereIn('id', [$stepA, $stepB])->count());
+        $this->assertDatabaseMissing('admission_form_fields', ['id' => $field]);
+        $this->assertDatabaseMissing('admission_stage_progress', ['id' => $progress]);
+        $this->assertDatabaseHas('admission_step_definitions', ['id' => $otherStep, 'major_program_id' => $i['mp2']]);
+    }
 }
