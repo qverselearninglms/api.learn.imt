@@ -15,6 +15,7 @@ class RouteAuthenticationTest extends TestCase
         'api/v1/auth/login', 'api/v1/auth/refresh', 'api/v1/auth/register', 'api/v1/auth/forgot-password', 'api/v1/auth/reset-password',
         'api/v1/fees/payments/webhook', 'api/v1/fees/payments/webhook/{gatewayId}', 'api/v1/fees/payments/callback/{reference}',
         'api/v1/admissions/applications/track/{applicationNumber}', 'api/v1/content/announcements',
+        'api/v1/catalogue/faculties',
     ];
 
     public function test_every_api_route_is_authenticated_unless_explicitly_public(): void

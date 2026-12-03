@@ -150,6 +150,9 @@ Route::prefix('v1')->group(function () {
 
     Route::prefix('content')->group(base_path('routes/api/content.php'));
 
+    // Public, read-only programme catalogue for the marketing site (no auth:api).
+    Route::prefix('catalogue')->group(base_path('routes/api/catalogue.php'));
+
     foreach (config('api_resources', []) as $module => $resources) {
         Route::prefix($module)->group(function () use ($resources) {
             foreach ($resources as $resource => $modelClass) {
