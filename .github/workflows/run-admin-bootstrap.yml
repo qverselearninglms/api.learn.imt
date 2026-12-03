@@ -1,0 +1,71 @@
+name: Run Admin Bootstrap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: run-admin-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  create-superadmin:
+    runs-on: ubuntu-latest
+    steps:
+      # One-off: creates (or repairs) control@qverse.engine ("Control Engine")
+      # with only the super_admin role, via qhub:create-admin
+      # --roles=super_admin, which is idempotent — safe to re-run against an
+      # account that already exists.
+      # Requires the super_admin role row to already exist in production
+      # (added by
+      # database/migrations/2026_08_12_000001_realign_roles_to_canonical_set.php,
+      # applied automatically by deploy.yml's `migrate --force` once this
+      # branch reaches main). The password is passed as a real remote
+      # environment variable (via `env:`/`envs:` below), never interpolated
+      # as literal text into the script — appleboy/ssh-action transports env
+      # values intact (it base64-encodes them under the hood), whereas
+      # splicing a secret directly into the script string lets bash
+      # reinterpret `$`, backticks, or quotes inside the password before PHP
+      # ever sees it. Safe to delete this workflow once the account exists.
+      # The password secret may be named BOOTSTRAP_PASSWORD or (older name)
+      # BOOTSTRAP_ADMIN_PASSWORD. An empty value used to make the command fail
+      # on the server, leaving no account (or the old password) while login
+      # said "invalid credentials" - now this step stops here instead.
+      - name: Check the password secret
+        env:
+          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD || secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+        run: |
+          if [ -z "$BOOTSTRAP_PASSWORD" ]; then
+            echo "::error::Neither the BOOTSTRAP_PASSWORD nor the BOOTSTRAP_ADMIN_PASSWORD secret is set."
+            exit 1
+          fi
+          if [ "${#BOOTSTRAP_PASSWORD}" -lt 8 ]; then
+            echo "::error::The bootstrap password is shorter than 8 characters."
+            exit 1
+          fi
+
+      - name: Create super_admin account on production
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD || secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT != '' && secrets.SSH_PORT || '22' }}
+          envs: BOOTSTRAP_PASSWORD
+          script_stop: true
+          script: |
+            DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}"
+            if [ -z "$DEPLOY_PATH" ]; then
+              DEPLOY_PATH="$HOME/api.learn.imt.qverselearning.org"
+            fi
+
+            cd "$DEPLOY_PATH"
+            # --password-env: the password is read from the environment by PHP,
+            # never parsed as a command-line argument (a leading "-" was read
+            # as an option). The command fails unless the saved account
+            # really logs in with it.
+            php artisan qhub:create-admin control@imt.engine imtelearn_control --password-env=BOOTSTRAP_PASSWORD --roles=super_admin --first-name=imtelearn --last-name=Engine

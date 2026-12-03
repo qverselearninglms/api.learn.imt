@@ -1,0 +1,444 @@
+name: Deploy to Production
+
+# GitHub secrets needed (nothing else):
+#   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_PATH   (required)
+#   SSH_PORT                                           (only if not 22)
+#   BOOTSTRAP_PASSWORD                                 (optional: control super_admin)
+#   APP_ENV_FILE                                       (the complete production .env)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      sync_env:
+        description: >-
+          Overwrite the live .env from the APP_ENV_FILE secret. Push-triggered
+          runs always sync. Untick for a manual run that must keep a
+          server-side .env edit.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Queue deploys instead of cancelling one that is halfway through the server.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Keep in sync with ci.yml: DB-touching tests need this MySQL service.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo, pdo_mysql, ctype, fileinfo, tokenizer, xml, gd, zip, dom, simplexml, xmlreader, xmlwriter, iconv
+          coverage: none
+
+      - name: Prepare CI environment
+        run: printf 'APP_KEY=\n' > .env
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Generate application key for CI
+        run: php artisan key:generate
+
+      - name: Migrate and seed the test database
+        run: php artisan migrate --seed --force
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: ci
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Run tests
+        run: php artisan test --without-tty
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: ci
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Build deployment package
+        env:
+          APP_ENV_FILE: ${{ secrets.APP_ENV_FILE }}
+          WILL_SYNC_ENV: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_env }}
+        run: |
+          rm -rf deploy-package
+          mkdir -p deploy-package
+          composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+
+          # The whole production .env lives in the APP_ENV_FILE secret. It is
+          # passed through an environment variable (never pasted into the
+          # script text), so quotes, $ and spaces in values cannot break this
+          # step. CRLF line endings from a Windows paste are stripped.
+          printf '%s\n' "$APP_ENV_FILE" | tr -d '\r' > deploy-package/.env
+
+          if [ "$WILL_SYNC_ENV" = "true" ]; then
+            # Fail here, before anything on the server is touched.
+            if ! grep -qE '^APP_KEY=.+' deploy-package/.env; then
+              echo "::error::APP_ENV_FILE is empty or has no APP_KEY - refusing to build a deploy that would overwrite the live .env."
+              exit 1
+            fi
+            # Parse with the same phpdotenv the app uses.
+            php -r 'require "vendor/autoload.php"; try { Dotenv\Dotenv::parse(file_get_contents("deploy-package/.env")); } catch (Throwable $e) { fwrite(STDERR, "::error::APP_ENV_FILE is not a valid .env: " . $e->getMessage() . "\n"); exit(1); }'
+          fi
+
+          tar \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            --exclude='deploy-package' \
+            --exclude='.github' \
+            --exclude='.env' \
+            -czf deploy-package/release.tar.gz .
+
+      - name: Upload deployment package
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT != '' && secrets.SSH_PORT || '22' }}
+          source: deploy-package/release.tar.gz,deploy-package/.env,scripts/deploy.sh
+          target: /tmp/qhub-deploy
+
+      - name: Run deployment on VPS
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD || secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+          DEPLOY_PATH_SECRET: ${{ secrets.DEPLOY_PATH }}
+          SYNC_ENV: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_env }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT != '' && secrets.SSH_PORT || '22' }}
+          script_stop: true
+          command_timeout: 25m
+          envs: BOOTSTRAP_PASSWORD,DEPLOY_PATH_SECRET,SYNC_ENV
+          script: |
+            DEPLOY_PATH="${DEPLOY_PATH_SECRET:-$HOME/api.learn.imt.qverselearning.org}"
+
+            bash /tmp/qhub-deploy/scripts/deploy.sh \
+              "$DEPLOY_PATH" \
+              /tmp/qhub-deploy/deploy-package/release.tar.gz \
+              /tmp/qhub-deploy/deploy-package/.env \
+              "$SYNC_ENV"
+
+            # Control account (super_admin): created, or repaired to the
+            # BOOTSTRAP_PASSWORD secret, on every deploy when the secret is set.
+            cd "$DEPLOY_PATH"
+            if [ -n "$BOOTSTRAP_PASSWORD" ]; then
+              php artisan qhub:create-admin control@imt.engine imtelearn_control --password-env=BOOTSTRAP_PASSWORD --roles=super_admin --first-name=imtelearn --last-name=Engine
+            else
+              echo "BOOTSTRAP_PASSWORD secret not set: control account left as it is."
+            fi
+
+            # TransactPay keys from .env (TRANSACTPAY_*) -> the TransactPay
+            # gateway, made the default. After the control account because it
+            # records the change against a super admin.
+            php artisan payments:transactpay-from-env || echo "WARNING: TransactPay was not set up from .env (see the message above)."
+
+      # Always remove the uploaded package: it contains the production .env.
+      - name: Clean up uploaded files on VPS
+        if: always()
+        continue-on-error: true
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT != '' && secrets.SSH_PORT || '22' }}
+          script: rm -rf /tmp/qhub-deploy
+
+
+
+
+
+
+
+
+# name: Deploy to Production
+
+# on:
+#   push:
+#     branches:
+#       - main
+#   workflow_dispatch:
+#     inputs:
+#       sync_env:
+#         description: >-
+#           Overwrite the live .env from the APP_ENV_FILE secret (and the
+#           other individually-appended secrets below). Defaults to true, and
+#           push-triggered runs always sync too, so GitHub secrets are the
+#           single source of truth for the live .env. Untick this for a
+#           manual run that must keep a server-side .env edit. (Note: with
+#           sync on, any manual edit to the server's .env is overwritten by
+#           the next deploy - make credential changes in the secrets instead.)
+#         type: boolean
+#         default: true
+
+# permissions:
+#   contents: read
+
+# concurrency:
+#   group: deploy-production
+#   cancel-in-progress: true
+
+# jobs:
+#   deploy:
+#     runs-on: ubuntu-latest
+#     # This job's own "Run tests" gate was added as part of the run_api
+#     # sync (2026-10-05) by copying ci.yml's steps - but not its services:
+#     # block, so every DB-touching test got an instant "SQLSTATE[HY000]
+#     # [2002] Connection refused" (nothing was listening on 3306 at all)
+#     # and blocked every production deploy outright. Mirrors ci.yml's
+#     # mysql service + migrate step exactly - keep the two in sync.
+#     services:
+#       mysql:
+#         image: mysql:8.0
+#         env:
+#           MYSQL_ROOT_PASSWORD: root
+#           MYSQL_DATABASE: ci
+#         ports:
+#           - 3306:3306
+#         options: >-
+#           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+#           --health-interval=5s
+#           --health-timeout=5s
+#           --health-retries=30
+
+#     steps:
+#       - name: Checkout source
+#         uses: actions/checkout@v4
+
+#       - name: Setup PHP
+#         uses: shivammathur/setup-php@v2
+#         with:
+#           php-version: '8.2'
+#           extensions: mbstring, pdo, pdo_mysql, ctype, fileinfo, tokenizer, xml, gd, zip, dom, simplexml, xmlreader, xmlwriter, iconv
+#           coverage: none
+
+#       - name: Prepare CI environment
+#         run: printf 'APP_KEY=\n' > .env
+
+#       - name: Install PHP dependencies
+#         run: composer install --no-interaction --no-progress --prefer-dist
+
+#       - name: Generate application key for CI
+#         run: php artisan key:generate
+
+#       - name: Migrate and seed the test database
+#         run: php artisan migrate --seed --force
+#         env:
+#           DB_CONNECTION: mysql
+#           DB_HOST: 127.0.0.1
+#           DB_PORT: '3306'
+#           DB_DATABASE: ci
+#           DB_USERNAME: root
+#           DB_PASSWORD: root
+
+#       - name: Run tests
+#         run: php artisan test --without-tty
+#         env:
+#           DB_CONNECTION: mysql
+#           DB_HOST: 127.0.0.1
+#           DB_PORT: '3306'
+#           DB_DATABASE: ci
+#           DB_USERNAME: root
+#           DB_PASSWORD: root
+
+#       - name: Build deployment package
+#         env:
+#           APP_ENV_FILE: ${{ secrets.APP_ENV_FILE }}
+#           WILL_SYNC_ENV: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_env }}
+#         run: |
+#           rm -rf deploy-package
+#           mkdir -p deploy-package
+#           composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+#           # sync_env defaults to true, so this file replaces the live .env on
+#           # every push. Fail here (nothing on the server touched) if the
+#           # secret is missing - scripts/deploy.sh re-checks on the box too.
+#           if [ "$WILL_SYNC_ENV" = "true" ] && ! printf '%s\n' "$APP_ENV_FILE" | grep -qE '^APP_KEY=.+'; then
+#             echo "::error::The APP_ENV_FILE secret is empty or has no APP_KEY - refusing to build a deploy that would overwrite the live .env."
+#             exit 1
+#           fi
+#           printf '%s' '${{ secrets.APP_ENV_FILE }}' > deploy-package/.env
+#           # Appended rather than folded into APP_ENV_FILE itself, so updating
+#           # these never requires reconstructing/overwriting that whole secret.
+#           # Moodle's DB lives on the same VPS as this app (confirmed
+#           # 2026-08-21), so MOODLE_DB_HOST should be 127.0.0.1 - no remote
+#           # MySQL/firewall exposure needed.
+#           # Only append a secret that's actually set: a later duplicate key
+#           # wins in phpdotenv, so appending `KEY=` for an unset secret
+#           # silently blanked out the same key from APP_ENV_FILE (found live
+#           # 2026-10-07 — MOODLE_DB_CONNECTION= → "Unsupported driver []").
+#           # Values are trimmed and, when they contain spaces or other
+#           # characters dotenv treats specially, single-quoted (literal in
+#           # phpdotenv) - an unquoted `MAIL_FROM_NAME=Enugu State ...` made
+#           # the whole .env invalid ("unexpected whitespace", 2026-11-11).
+#           add_env() {
+#             local v="$2"
+#             v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"
+#             [ -n "$v" ] || return 0
+#             case "$v" in
+#               \"*\"|\'*\') ;;
+#               *[[:space:]\#\"\'\$\\=]*)
+#                 if [ "${v#*\'}" = "$v" ]; then v="'$v'"
+#                 else v="\"$(printf '%s' "$v" | sed 's/[\\"$]/\\&/g')\""; fi ;;
+#             esac
+#             printf '%s=%s\n' "$1" "$v"
+#           }
+#           {
+#             printf '\n'
+#             add_env MOODLE_DB_CONNECTION '${{ secrets.MOODLE_DB_CONNECTION }}'
+#             add_env MOODLE_DB_HOST '${{ secrets.MOODLE_DB_HOST }}'
+#             add_env MOODLE_DB_PORT '${{ secrets.MOODLE_DB_PORT }}'
+#             add_env MOODLE_DB_DATABASE '${{ secrets.MOODLE_DB_DATABASE }}'
+#             add_env MOODLE_DB_USERNAME '${{ secrets.MOODLE_DB_USERNAME }}'
+#             add_env MOODLE_DB_PASSWORD '${{ secrets.MOODLE_DB_PASSWORD }}'
+#             add_env MOODLE_DB_PREFIX '${{ secrets.MOODLE_DB_PREFIX }}'
+#             add_env MOODLE_BASE_URL '${{ secrets.MOODLE_BASE_URL }}'
+#             # The Moodle web-service token the app uses (config/moodle.php
+#             # prefers it over LMS_API_TOKEN).
+#             add_env LMS_API_TOKEN '${{ secrets.LMS_API_TOKEN }}'
+#             # Multi-Structure Portal restructure, README.md §7 — Moodle SSO
+#             # course launch. Empty/unset until the auth_userkey (or
+#             # equivalent) plugin is installed and configured on the Moodle
+#             # side and a real secret is set via `gh secret set
+#             # MOODLE_USERKEY_SECRET` — SSO launch 500s with a clear
+#             # RuntimeException until then, everything else is unaffected.
+#             add_env MOODLE_USERKEY_SECRET '${{ secrets.MOODLE_USERKEY_SECRET }}'
+#             # Sync-bot auto-enrolment fix — laravel_sync_bot's real Moodle
+#             # numeric user id (confirmed 4 in the sandbox). Falls back to 0
+#             # (disabled) in MoodleSyncService::ensureSyncBotEnrolled() if
+#             # this secret isn't set.
+#             add_env MOODLE_SYNC_BOT_USER_ID '${{ secrets.MOODLE_SYNC_BOT_USER_ID }}'
+#             # Not a secret (it's the public frontend URL) - hardcoded here
+#             # rather than as a repo secret. Used by PaymentService::
+#             # resolveCallbackUrl() as the default Credo callbackUrl when a
+#             # caller doesn't send one, so a GATEWAY payment always has
+#             # somewhere on the portal to redirect back to.
+#             printf 'FRONTEND_URL=%s\n' 'https://odl.esut.edu.ng'
+#             # config/filesystems.php's 'documents' entry — where
+#             # StudentDocument/ApplicationDocument uploads go. 'cloudinary'
+#             # switches DocumentService/ApplicationService (via
+#             # DocumentStorage) to upload straight to Cloudinary and store
+#             # the real public URL directly, instead of this server's own
+#             # disk. Falls back to 'local' if this secret is ever unset.
+#             add_env DOCUMENTS_DISK '${{ secrets.DOCUMENTS_DISK }}'
+#             add_env CLOUDINARY_URL '${{ secrets.CLOUDINARY_URL }}'
+#             add_env CLOUDINARY_UPLOAD_PRESET '${{ secrets.CLOUDINARY_UPLOAD_PRESET }}'
+#             # NotificationService::deliverEmail() just calls Mail::raw() -
+#             # it doesn't care which transport MAIL_MAILER points at.
+#             # config/mail.php's "resend" entry + resend/resend-laravel's
+#             # ResendServiceProvider (Mail::extend('resend', ...)) is what
+#             # actually sends via Resend's API once these are set. Falls
+#             # back to the 'smtp' default (unset/empty MAIL_HOST) if
+#             # MAIL_MAILER is left empty, same "safe if unset" pattern as
+#             # DOCUMENTS_DISK above.
+#             add_env MAIL_MAILER '${{ secrets.MAIL_MAILER }}'
+#             add_env RESEND_API_KEY '${{ secrets.RESEND_API_KEY }}'
+#             add_env MAIL_FROM_ADDRESS '${{ secrets.MAIL_FROM_ADDRESS }}'
+#             add_env MAIL_FROM_NAME '${{ secrets.MAIL_FROM_NAME }}'
+#             add_env MAIL_VERIFIED_DOMAIN '${{ secrets.MAIL_VERIFIED_DOMAIN }}'
+#             # TransactPay, the only payment gateway. The deploy step runs
+#             # `php artisan payments:transactpay-from-env`, which stores these
+#             # (encrypted) on the TransactPay gateway and makes it the default.
+#             add_env TRANSACTPAY_PUBLIC_KEY '${{ secrets.TRANSACTPAY_PUBLIC_KEY }}'
+#             add_env TRANSACTPAY_SECRET_KEY '${{ secrets.TRANSACTPAY_SECRET_KEY }}'
+#             add_env TRANSACTPAY_ENCRYPTION_KEY '${{ secrets.TRANSACTPAY_ENCRYPTION_KEY }}'
+#             add_env TRANSACTPAY_BASE_URL '${{ secrets.TRANSACTPAY_BASE_URL }}'
+#             add_env LMS_AUTO_SYNC_ENABLED '${{ secrets.LMS_AUTO_SYNC_ENABLED }}'
+#           } >> deploy-package/.env
+#           # Parse it here with the same phpdotenv the app uses, so a bad
+#           # value fails the build instead of the deploy, before the server's
+#           # live .env is replaced.
+#           php -r 'require "vendor/autoload.php"; try { Dotenv\Dotenv::parse(file_get_contents("deploy-package/.env")); } catch (Throwable $e) { fwrite(STDERR, "::error::deploy-package/.env is invalid: " . $e->getMessage() . "\n"); exit(1); }'
+#           tar \
+#             --exclude='.git' \
+#             --exclude='node_modules' \
+#             --exclude='tests' \
+#             --exclude='deploy-package' \
+#             --exclude='.github' \
+#             --exclude='.env' \
+#             -czf deploy-package/release.tar.gz .
+
+#       - name: Upload deployment package
+#         uses: appleboy/scp-action@v0.1.7
+#         with:
+#           host: ${{ secrets.SSH_HOST }}
+#           username: ${{ secrets.SSH_USER }}
+#           key: ${{ secrets.SSH_PRIVATE_KEY }}
+#           port: ${{ secrets.SSH_PORT != '' && secrets.SSH_PORT || '22' }}
+#           source: deploy-package/release.tar.gz,deploy-package/.env,scripts/deploy.sh
+#           target: /tmp/qhub-deploy
+
+#       - name: Run deployment on VPS
+#         uses: appleboy/ssh-action@v1.0.3
+#         env:
+#           BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD || secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+#         with:
+#           host: ${{ secrets.SSH_HOST }}
+#           username: ${{ secrets.SSH_USER }}
+#           key: ${{ secrets.SSH_PRIVATE_KEY }}
+#           port: ${{ secrets.SSH_PORT != '' && secrets.SSH_PORT || '22' }}
+#           script_stop: true
+#           envs: BOOTSTRAP_PASSWORD
+#           script: |
+#             DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}"
+#             if [ -z "$DEPLOY_PATH" ]; then
+#               DEPLOY_PATH="$HOME/api.learn.imt.qverselearning.org"
+#             fi
+
+#             bash /tmp/qhub-deploy/scripts/deploy.sh \
+#               "$DEPLOY_PATH" \
+#               /tmp/qhub-deploy/deploy-package/release.tar.gz \
+#               /tmp/qhub-deploy/deploy-package/.env \
+#               "${{ github.event_name != 'workflow_dispatch' || inputs.sync_env }}"
+
+#             # The control account (super_admin): created, or repaired to the
+#             # BOOTSTRAP_PASSWORD secret, on every deploy when the secret is set.
+#             # The secret is the source of truth for this one account.
+#             if [ -n "$BOOTSTRAP_PASSWORD" ]; then
+#               cd "$DEPLOY_PATH"
+#               php artisan qhub:create-admin control@imt.engine imtelearn_control --password-env=BOOTSTRAP_PASSWORD --roles=super_admin --first-name=imtelearn --last-name=Engine
+#             else
+#               echo "BOOTSTRAP_PASSWORD secret not set: control account left as it is."
+#             fi
+
+#             # TransactPay keys from .env (TRANSACTPAY_*) -> the TransactPay
+#             # gateway, made the default; prints the webhook URL. After the
+#             # control account, because it records the change against a super admin.
+#             cd "$DEPLOY_PATH"
+#             php artisan payments:transactpay-from-env || echo "WARNING: TransactPay was not set up from .env (see the message above)."

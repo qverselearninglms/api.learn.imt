@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Modules\Result\Enums;
+
+enum RowFlag: string
+{
+    case MISSING_CA = 'MISSING_CA';
+    case MISSING_EXAM = 'MISSING_EXAM';
+    case MOODLE_DRIFT = 'MOODLE_DRIFT';
+    case SCHEME_UNRESOLVED = 'SCHEME_UNRESOLVED';
+    case ADJUSTMENT_SUPERSEDED = 'ADJUSTMENT_SUPERSEDED';
+    case WEIGHTS_UNRESOLVED = 'WEIGHTS_UNRESOLVED';
+}
