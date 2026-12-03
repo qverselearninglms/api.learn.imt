@@ -57,7 +57,6 @@ final class DependencyCatalogue
             $req('fee_types', 'Fee types', 'Clearing the major programme would bill these fees to every major programme.'),
             $req('settlement_accounts', 'Settlement accounts', 'Clearing the major programme would make these accounts institution-wide.'),
             $req('grading_schemes', 'Grading schemes', 'Clearing the major programme would make these schemes institution-wide.'),
-            $req('admission_step_definitions', 'Admission steps', 'Clearing the major programme would show these steps to every applicant.'),
             $req('admission_program_choices', "Applicants' programme choices", 'Admission history; never deleted.'),
             $req('grade_pull_jobs', 'Grade pull jobs', 'Result history; clearing the major programme would widen the job to every major programme.'),
             $req('gateway_assignment_history', 'Payment gateway history', 'Payment history; clearing it would read as the institution default.'),
@@ -73,6 +72,27 @@ final class DependencyCatalogue
             new G(G::REMOVED, 'split_rule_entries.split_rule_id', 'Split rule entries', 'Entries of the split rules below.', 'split_rule_entries', 'split_rule_id',
                 fn () => DB::table('split_rule_entries')->whereIn('split_rule_id', DB::table('split_rules')->where('major_program_id', $id)->select('id'))),
             $own('split_rules', 'Split rules', "The major programme's own payment split configuration. Payments are kept."),
+            // The major programme's admission steps go with it — never moved.
+            // Their form fields and applicants' progress on them would cascade
+            // anyway; listed here so the impact shows them. Applications kept.
+            ...self::stepChildren(fn () => DB::table('admission_step_definitions')->where('major_program_id', $id)->select('id')),
+            $own('admission_step_definitions', 'Admission steps', "The major programme's own admission steps. Applications are kept."),
+        ];
+    }
+
+    /**
+     * What deleting a set of admission steps takes with it (both cascade).
+     *
+     * @param  \Closure(): \Illuminate\Database\Query\Builder  $stepIds
+     * @return list<G>
+     */
+    private static function stepChildren(\Closure $stepIds): array
+    {
+        return [
+            new G(G::REMOVED, 'admission_form_fields.admission_step_definition_id', 'Admission form fields', 'Form fields of the admission steps below.', 'admission_form_fields', 'admission_step_definition_id',
+                fn () => DB::table('admission_form_fields')->whereIn('admission_step_definition_id', $stepIds())),
+            new G(G::REMOVED, 'admission_stage_progress.step_id', "Applicants' progress on these steps", "Applicants' saved progress (acknowledgements, uploaded-document links) on the admission steps below. Their applications and documents are kept.", 'admission_stage_progress', 'step_id',
+                fn () => DB::table('admission_stage_progress')->whereIn('step_id', $stepIds())),
         ];
     }
 
