@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\User;
 use App\Modules\MoodleSync\Services\MoodleSyncService;
+use App\Support\SystemAccount;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -28,11 +28,11 @@ class SyncCoursesFromMoodle extends Command
 
     public function handle(MoodleSyncService $sync): int
     {
-        $system = User::query()->where('email', 'control@run.qverse.engine')->first();
+        $system = SystemAccount::resolve();
 
         if ($system === null) {
-            $this->error('control@run.qverse.engine system account not found - skipping.');
-            Log::warning('moodle:sync-courses skipped - system account not found');
+            $this->error('No system account (SYSTEM_ACCOUNT_EMAIL) or super admin found - skipping.');
+            Log::error('moodle:sync-courses skipped - no system account or super admin');
 
             return self::FAILURE;
         }
