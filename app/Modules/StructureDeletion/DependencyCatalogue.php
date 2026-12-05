@@ -185,6 +185,7 @@ final class DependencyCatalogue
         return [
             self::reassign('students', 'current_cohort_id', $id, 'Students', 'Students are kept: moved to the cohort you pick (same programme), or left without a cohort.', false, 'cohort'),
             self::reassign('admissions', 'cohort_id', $id, 'Admissions', 'Admissions are kept: moved to the cohort you pick (same programme), or left without a cohort.', false, 'cohort'),
+            self::reassign('admission_applications', 'cohort_id', $id, 'Applications', 'Applications are kept: moved to the cohort you pick (same programme), or left without a cohort.', false, 'cohort'),
         ];
     }
 

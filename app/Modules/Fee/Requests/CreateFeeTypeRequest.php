@@ -17,7 +17,7 @@ class CreateFeeTypeRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
-            'category' => ['required', 'in:APPLICATION,ACCEPTANCE,TUITION,HOSTEL,CLEARANCE,OTHER'],
+            'category' => ['required', 'in:APPLICATION,ACCEPTANCE,TUITION,HOSTEL,CLEARANCE,REGISTRATION,OTHER'],
             'amount' => ['required', 'numeric', 'min:0'],
             'sessionId' => ['nullable', 'integer', 'exists:academic_sessions,id'],
             'programId' => ['nullable', 'integer', 'exists:programs,id'],

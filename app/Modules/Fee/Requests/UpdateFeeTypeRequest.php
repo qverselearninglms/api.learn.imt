@@ -18,7 +18,7 @@ class UpdateFeeTypeRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'max:100'],
             'description' => ['sometimes', 'nullable', 'string'],
-            'category' => ['sometimes', 'in:APPLICATION,ACCEPTANCE,TUITION,HOSTEL,CLEARANCE,OTHER'],
+            'category' => ['sometimes', 'in:APPLICATION,ACCEPTANCE,TUITION,HOSTEL,CLEARANCE,REGISTRATION,OTHER'],
             'amount' => ['sometimes', 'numeric', 'min:0'],
             'sessionId' => ['sometimes', 'nullable', 'integer', 'exists:academic_sessions,id'],
             'programId' => ['sometimes', 'nullable', 'integer', 'exists:programs,id'],
