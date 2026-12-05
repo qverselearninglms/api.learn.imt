@@ -87,6 +87,19 @@ class LevellessRegistrationCoursesTest extends TestCase
         $this->assertSame([$own->id], $ids, 'only their own programme\'s course, not another programme\'s');
     }
 
+    public function test_the_context_names_a_certificate_students_cohort(): void
+    {
+        $certificate = $this->program('CERTIFICATE', 'h');
+        $cohortId = (int) DB::table('cohorts')->insertGetId(['program_id' => $certificate->id, 'code' => substr("ND{$this->u}", 0, 20), 'name' => 'ND 2026-2027', 'start_date' => now()->toDateString(), 'end_date' => now()->addMonths(6)->toDateString()]);
+        $user = $this->student($certificate, 'e');
+        Student::query()->where('user_id', $user->id)->update(['current_cohort_id' => $cohortId]);
+
+        $this->actingAs($user, 'api')->getJson('/api/v1/me/registration-context')->assertOk()
+            ->assertJsonPath('data.student.level', null)
+            ->assertJsonPath('data.student.cohort.id', $cohortId)
+            ->assertJsonPath('data.student.cohort.name', 'ND 2026-2027');
+    }
+
     public function test_a_level_based_student_without_a_level_still_sees_none(): void
     {
         $diploma = $this->program('DIPLOMA', 'd');

@@ -86,20 +86,31 @@ class AcademicSessionController extends Controller
     {
         $admin = $this->requireAdmin($request);
         $payload = $request->validated();
-        $old = $session->only(['name', 'start_date', 'end_date']);
+        $old = $session->only(['name', 'start_date', 'end_date', 'major_program_id']);
+        $currentMajorProgramId = $session->major_program_id !== null ? (int) $session->major_program_id : null;
+        $requestedMajorProgramId = isset($payload['majorProgramId']) ? (int) $payload['majorProgramId'] : null;
+        $movesScope = array_key_exists('majorProgramId', $payload) && $requestedMajorProgramId !== $currentMajorProgramId;
+        $targetMajorProgramId = $movesScope ? $requestedMajorProgramId : $currentMajorProgramId;
 
         $start = $payload['startDate'] ?? $session->start_date?->toDateString();
         $end = $payload['endDate'] ?? $session->end_date?->toDateString();
         abort_if($start !== null && $end !== null && $end <= $start, Response::HTTP_UNPROCESSABLE_ENTITY, 'The end date must be after the start date.');
         if ($start !== null && $end !== null) {
-            $this->academic->assertNoOverlap($session->major_program_id, $start, $end, $session->id);
+            $this->academic->assertNoOverlap($targetMajorProgramId, $start, $end, $session->id);
+        }
+        // One active session per scope: an active session can't join a
+        // major program that already runs one.
+        if ($movesScope && $session->is_active) {
+            $running = $this->academic->sameScope(AcademicSession::query()->where('id', '!=', $session->id), $targetMajorProgramId)
+                ->where('is_active', true)->first();
+            abort_if($running !== null, Response::HTTP_CONFLICT, "SESSION_STILL_RUNNING: {$running?->name} is already the active session there. Deactivate one of them first.");
         }
 
         $session->update(array_filter([
             'name' => $payload['name'] ?? null,
             'start_date' => $payload['startDate'] ?? null,
             'end_date' => $payload['endDate'] ?? null,
-        ], static fn ($v) => $v !== null));
+        ], static fn ($v) => $v !== null) + ($movesScope ? ['major_program_id' => $targetMajorProgramId] : []));
 
         $this->audit->log(['userId' => $admin->id, 'action' => 'UPDATE', 'entityType' => 'AcademicSession', 'entityId' => $session->id, 'oldValues' => $old, 'newValues' => $payload]);
 

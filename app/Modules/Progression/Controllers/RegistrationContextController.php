@@ -28,7 +28,7 @@ class RegistrationContextController extends ProgressionBaseController
     public function show(Request $request): JsonResponse
     {
         $user = $this->needStudentSelf($request);
-        $student = $user->student->loadMissing(['program', 'currentLevel']);
+        $student = $user->student->loadMissing(['program', 'currentLevel', 'currentCohort']);
 
         // B19.4 — the contract expects the backend to resolve the current semester when omitted,
         // not require it. Falls back to the student's own major program's active semester.
@@ -86,6 +86,8 @@ class RegistrationContextController extends ProgressionBaseController
             'student' => [
                 'level' => $student->currentLevel !== null ? ['id' => $student->currentLevel->id, 'name' => $student->currentLevel->name] : null,
                 'program' => $student->program !== null ? ['id' => $student->program->id, 'name' => $student->program->name] : null,
+                // 2026-12-05: certificate students have a cohort instead of a level.
+                'cohort' => $student->currentCohort !== null ? ['id' => $student->currentCohort->id, 'code' => $student->currentCohort->code, 'name' => $student->currentCohort->name] : null,
             ],
             'previous_standing' => $previousStanding !== null ? $this->standing($previousStanding) : null,
             'gate' => $gate,
