@@ -29,16 +29,15 @@ jobs:
       # splicing a secret directly into the script string lets bash
       # reinterpret `$`, backticks, or quotes inside the password before PHP
       # ever sees it. Safe to delete this workflow once the account exists.
-      # The password secret may be named BOOTSTRAP_PASSWORD or (older name)
-      # BOOTSTRAP_ADMIN_PASSWORD. An empty value used to make the command fail
+      # The password comes from the BOOTSTRAP_PASSWORD secret. An empty value used to make the command fail
       # on the server, leaving no account (or the old password) while login
       # said "invalid credentials" - now this step stops here instead.
       - name: Check the password secret
         env:
-          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD || secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD }}
         run: |
           if [ -z "$BOOTSTRAP_PASSWORD" ]; then
-            echo "::error::Neither the BOOTSTRAP_PASSWORD nor the BOOTSTRAP_ADMIN_PASSWORD secret is set."
+            echo "::error::The BOOTSTRAP_PASSWORD secret is not set."
             exit 1
           fi
           if [ "${#BOOTSTRAP_PASSWORD}" -lt 8 ]; then
@@ -49,7 +48,7 @@ jobs:
       - name: Create super_admin account on production
         uses: appleboy/ssh-action@v1.0.3
         env:
-          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD || secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
@@ -58,10 +57,7 @@ jobs:
           envs: BOOTSTRAP_PASSWORD
           script_stop: true
           script: |
-            DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}"
-            if [ -z "$DEPLOY_PATH" ]; then
-              DEPLOY_PATH="$HOME/api.learn.imt.qverselearning.org"
-            fi
+            DEPLOY_PATH="$HOME/api.learn.imt.qverselearning.org"
 
             cd "$DEPLOY_PATH"
             # --password-env: the password is read from the environment by PHP,

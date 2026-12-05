@@ -1,7 +1,7 @@
 name: Deploy to Production
 
 # GitHub secrets needed (nothing else):
-#   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_PATH   (required)
+#   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY                (required)
 #   SSH_PORT                                           (only if not 22)
 #   BOOTSTRAP_PASSWORD                                 (optional: control super_admin)
 #   APP_ENV_FILE                                       (the complete production .env)
@@ -135,8 +135,7 @@ jobs:
       - name: Run deployment on VPS
         uses: appleboy/ssh-action@v1.0.3
         env:
-          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD || secrets.BOOTSTRAP_ADMIN_PASSWORD }}
-          DEPLOY_PATH_SECRET: ${{ secrets.DEPLOY_PATH }}
+          BOOTSTRAP_PASSWORD: ${{ secrets.BOOTSTRAP_PASSWORD }}
           SYNC_ENV: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_env }}
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -145,9 +144,9 @@ jobs:
           port: ${{ secrets.SSH_PORT != '' && secrets.SSH_PORT || '22' }}
           script_stop: true
           command_timeout: 25m
-          envs: BOOTSTRAP_PASSWORD,DEPLOY_PATH_SECRET,SYNC_ENV
+          envs: BOOTSTRAP_PASSWORD,SYNC_ENV
           script: |
-            DEPLOY_PATH="${DEPLOY_PATH_SECRET:-$HOME/api.learn.imt.qverselearning.org}"
+            DEPLOY_PATH="$HOME/api.learn.imt.qverselearning.org"
 
             bash /tmp/qhub-deploy/scripts/deploy.sh \
               "$DEPLOY_PATH" \

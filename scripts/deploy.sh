@@ -97,7 +97,7 @@ if [ -d "$APP_DIR" ]; then
   if [ ! -w "$APP_DIR" ]; then
     if [ "$USE_SUDO" -eq 0 ]; then
       echo "Deployment path exists but is not writable: $APP_DIR"
-      echo "Use an SSH user that owns this directory, or set DEPLOY_PATH to a writable path in GitHub secrets."
+      echo "Use an SSH user that owns this directory, or change DEPLOY_PATH in .github/workflows/deploy.yml."
       echo "Or configure passwordless sudo for this SSH user."
       exit 1
     fi
@@ -106,14 +106,14 @@ else
   APP_PARENT_DIR="$(dirname "$APP_DIR")"
   if [ ! -d "$APP_PARENT_DIR" ]; then
     echo "Parent directory does not exist: $APP_PARENT_DIR"
-    echo "Set DEPLOY_PATH to an existing writable path in GitHub secrets."
+    echo "Change DEPLOY_PATH in .github/workflows/deploy.yml to an existing writable path."
     exit 1
   fi
 
   if [ ! -w "$APP_PARENT_DIR" ]; then
     if [ "$USE_SUDO" -eq 0 ]; then
       echo "Cannot create deployment directory. Parent is not writable: $APP_PARENT_DIR"
-      echo "Set DEPLOY_PATH to a writable path in GitHub secrets."
+      echo "Change DEPLOY_PATH in .github/workflows/deploy.yml to a writable path."
       echo "Or configure passwordless sudo for this SSH user."
       exit 1
     fi
