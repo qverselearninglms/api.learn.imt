@@ -69,6 +69,11 @@ class SystemFieldCatalog
 
             ['systemKey' => 'firstSittingResult', 'type' => 'FILE', 'lockedRequired' => false, 'column' => 'documents', 'defaultStepKey' => 'QUALIFICATION_DOCUMENTS'],
             ['systemKey' => 'secondSittingResult', 'type' => 'FILE', 'lockedRequired' => false, 'column' => 'documents', 'defaultStepKey' => 'QUALIFICATION_DOCUMENTS'],
+
+            // 2026-12-05: the cohort the applicant joins (a certificate programme's
+            // ND/HND, ...). A SELECT whose option values are cohort codes (or ids)
+            // of the chosen programme; becomes the new student's cohort.
+            ['systemKey' => 'cohortId', 'type' => 'SELECT', 'lockedRequired' => false, 'column' => 'cohort_id', 'defaultStepKey' => 'PERSONAL_INFO'],
         ];
     }
 

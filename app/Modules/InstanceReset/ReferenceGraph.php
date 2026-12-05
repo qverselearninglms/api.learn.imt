@@ -181,6 +181,7 @@ final class ReferenceGraph
         ['admissions', 'level_id', 'levels', 'restrict'],
         ['admissions', 'session_id', 'academic_sessions', 'restrict'],
         ['admissions', 'cohort_id', 'cohorts', 'setNull'],
+        ['admission_applications', 'cohort_id', 'cohorts', 'setNull'],
         ['students', 'user_id', 'users', 'cascade'],
         ['students', 'admission_id', 'admissions', 'setNull'],
         ['students', 'program_id', 'programs', 'restrict'],

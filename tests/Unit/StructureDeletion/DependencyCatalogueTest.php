@@ -84,7 +84,7 @@ class DependencyCatalogueTest extends TestCase
             'faculty' => ['departments.faculty_id'],
             'department' => ['programs.department_id', 'lecturers.department_id', 'staff.department_id', 'courses.owning_department_id'],
             'level' => ['programs.entry_level_id'],
-            'cohort' => ['students.current_cohort_id', 'admissions.cohort_id'],
+            'cohort' => ['students.current_cohort_id', 'admissions.cohort_id', 'admission_applications.cohort_id'],
             'academic_unit' => ['academic_units.parent_id', 'departments.parent_academic_unit_id', 'programs.parent_academic_unit_id'],
         ];
 

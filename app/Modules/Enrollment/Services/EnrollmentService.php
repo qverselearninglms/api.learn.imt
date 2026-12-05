@@ -32,6 +32,7 @@ class EnrollmentService
         private readonly AuditService $audit,
         private readonly MoodleSyncService $moodleSync,
         private readonly RegistrationGateService $registrationGate,
+        private readonly RegistrationFeeService $registrationFee,
     ) {
     }
 
@@ -75,6 +76,12 @@ class EnrollmentService
             if ($enrolledCount >= $offering->max_capacity) {
                 throw EnrollmentException::make('OFFERING_FULL', 'This offering is at full capacity.', Response::HTTP_BAD_REQUEST);
             }
+        }
+
+        // 2026-12-05: a student registering themselves pays the registration
+        // fee first (when one applies); an admin can still enrol them.
+        if ((int) $actor->id === (int) $student->user_id) {
+            $this->registrationFee->assertPaid($student, $offering);
         }
 
         if (! $this->courses->hasPassedPrerequisites($studentId, $offering->course_id)) {

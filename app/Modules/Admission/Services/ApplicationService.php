@@ -57,7 +57,7 @@ class ApplicationService
         // completely untouched, for the old flat-key payload (README §5's
         // transition rule).
         if (isset($payload['answers'])) {
-            return $this->submitWithAnswers($user, $payload);
+            return $this->admitWithoutDecision($user, $this->submitWithAnswers($user, $payload));
         }
 
         $this->ensureApplicationFeePaid($user);
@@ -131,7 +131,25 @@ class ApplicationService
         });
         $this->notifyReceivedAfterResponse($application, $user);
 
-        return $application->fresh(['documents', 'academicRecords']);
+        return $this->admitWithoutDecision($user, $application->fresh(['documents', 'academicRecords']));
+    }
+
+    /**
+     * 2026-12-05 (Digital Orientation): a programme whose admission process
+     * has no decision step admits the applicant as soon as the form is in:
+     * the sequence has reached its COMPLETE stage, so the applicant becomes
+     * a student now (maybeCompleteAdmission()), in the cohort the form chose.
+     * Any sequence with a decision step is untouched: it isn't complete yet.
+     */
+    private function admitWithoutDecision(User $user, AdmissionApplication $application): AdmissionApplication
+    {
+        try {
+            app(AdmissionStageProgressService::class)->maybeCompleteAdmission($user);
+        } catch (Throwable $e) {
+            Log::warning('Admission completion check failed after submission', ['userId' => $user->id, 'applicationId' => $application->id, 'error' => $e->getMessage()]);
+        }
+
+        return $application->refresh();
     }
 
     /**
@@ -156,6 +174,10 @@ class ApplicationService
             $this->flattenAnswerFiles((array) $payload['answers']),
             $this->legacyBoundFiles($payload)
         );
+
+        if (array_key_exists('cohort_id', $resolved['columns'])) {
+            $resolved['columns']['cohort_id'] = $this->cohortIdFor($resolved['columns']['cohort_id'], (int) $payload['programId']);
+        }
 
         // A photo or document the browser sent that the form did not ask for
         // (a form without a Documents step) is kept, not thrown away, so the
@@ -218,6 +240,27 @@ class ApplicationService
         $this->notifyReceivedAfterResponse($application, $user);
 
         return $application->fresh(['documents', 'academicRecords']);
+    }
+
+    /**
+     * The `cohortId` field's answer (2026-12-05): a cohort code or id of the
+     * chosen programme. Anything else is refused, never stored as a guess.
+     */
+    private function cohortIdFor(mixed $answer, int $programId): ?int
+    {
+        if ($answer === null || $answer === '') {
+            return null;
+        }
+
+        $cohorts = DB::table('cohorts')->where('program_id', $programId);
+        $id = (clone $cohorts)->where('code', (string) $answer)->value('id')
+            ?? (is_numeric($answer) ? (clone $cohorts)->where('id', (int) $answer)->value('id') : null);
+
+        if ($id === null) {
+            throw new HttpException(Response::HTTP_UNPROCESSABLE_ENTITY, json_encode(['errors' => ['cohortId' => ['The chosen cohort is not part of this programme.']]]));
+        }
+
+        return (int) $id;
     }
 
     /**

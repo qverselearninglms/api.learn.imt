@@ -26,6 +26,7 @@ class RegistrationGateService
     public function __construct(
         private readonly CarryoverService $carryovers,
         private readonly FeeGeneratorService $feeGenerator,
+        private readonly \App\Modules\Enrollment\Services\RegistrationFeeService $registrationFee,
     ) {
     }
 
@@ -54,6 +55,12 @@ class RegistrationGateService
             }
         }
 
+        // 2026-12-05: a registration fee (category REGISTRATION) not yet paid.
+        $feeBlocker = $this->registrationFee->blocker($student, $semester);
+        if ($feeBlocker !== null) {
+            $blockers[] = $feeBlocker;
+        }
+
         return ['can_register' => $blockers === [], 'blockers' => $blockers];
     }
 
@@ -64,9 +71,11 @@ class RegistrationGateService
             return; // no progression history for this student/session — unrestricted, per this class's own docblock.
         }
 
-        $gate = $this->gate($student, $semester, $standing, $policy);
-        if (! $gate['can_register']) {
-            throw ProgressionException::make($gate['blockers'][0]['code'], $gate['blockers'][0]['message'], ['blockers' => $gate['blockers']]);
+        // The registration fee is enforced by EnrollmentService::enroll() for
+        // a student registering themselves; an admin may still enrol them.
+        $blockers = array_values(array_filter($this->gate($student, $semester, $standing, $policy)['blockers'], fn (array $b) => $b['code'] !== 'REGISTRATION_FEE_UNPAID'));
+        if ($blockers !== []) {
+            throw ProgressionException::make($blockers[0]['code'], $blockers[0]['message'], ['blockers' => $blockers]);
         }
 
         $outstanding = $this->carryovers->outstandingCourses($student, $policy, $semester);

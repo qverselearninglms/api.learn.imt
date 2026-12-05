@@ -193,6 +193,21 @@ class StudentCreationService
 
             $matricNumber = $this->generateMatricNumber($programChoice->program_id);
 
+            // A sequence with a form but no decision step (2026-12-05,
+            // Digital Orientation) is admitted from the form itself: its
+            // answers are the student's bio-data and cohort.
+            $application = AdmissionApplication::query()->where('user_id', $user->id)
+                ->where('program_id', $programChoice->program_id)->where('status', '!=', 'denied')->latest('id')->first();
+            if ($application !== null) {
+                $user->fill(array_filter([
+                    'first_name' => $application->first_name,
+                    'middle_name' => $application->middle_name,
+                    'last_name' => $application->last_name,
+                    'phone_number' => $application->phone_number,
+                ], static fn ($v) => $v !== null));
+                $user->save();
+            }
+
             $student = Student::query()->create([
                 'user_id' => $user->id,
                 'admission_id' => null,
@@ -204,25 +219,31 @@ class StudentCreationService
                 // null, so registration showed no courses.
                 'current_level_id' => $entryLevelId = app(\App\Modules\Admission\Services\EntryLevelResolver::class)->forChoice($programChoice),
                 'entry_level_id' => $entryLevelId,
-                'current_cohort_id' => null,
+                'current_cohort_id' => $application?->cohort_id,
                 'entry_mode' => $programChoice->entry_mode,
                 'mode_of_study' => $this->resolveModeOfStudy($programChoice->study_mode),
                 'admission_date' => now(),
                 'status' => 'ACTIVE',
-                'date_of_birth' => null,
-                'gender' => null,
-                'nationality' => 'Nigerian',
-                'state_of_origin' => null,
-                'lga_of_origin' => null,
-                'religion' => null,
-                'permanent_address' => null,
-                'contact_address' => null,
-                'guardian_name' => null,
-                'guardian_phone' => null,
-                'guardian_email' => null,
-                'guardian_address' => null,
+                'date_of_birth' => $application?->date_of_birth,
+                'gender' => $application?->gender,
+                'nationality' => $application?->nationality ?? 'Nigerian',
+                'state_of_origin' => $application?->state_of_origin,
+                'lga_of_origin' => $application?->lga_of_origin,
+                'religion' => $application?->religion,
+                'permanent_address' => $application?->hometown_address,
+                'contact_address' => $application?->contact_address,
+                'guardian_name' => $application?->next_of_kin_name,
+                'guardian_phone' => $application?->next_of_kin_phone_number,
+                'guardian_email' => $application?->next_of_kin_email,
+                'guardian_address' => $application?->next_of_kin_address,
+                'passport_photo' => $application !== null ? $this->passportPhotoUrl($application) : null,
                 'imported_at' => null,
             ]);
+
+            // Admitted without an admin's review: the application is approved with it.
+            if ($application !== null && $application->status !== 'approved') {
+                $application->update(['status' => 'approved', 'reviewed_at' => now(), 'review_comments' => 'Admitted automatically: this programme has no admission decision step.']);
+            }
 
             $this->assignStudentRole($user);
 
@@ -240,6 +261,7 @@ class StudentCreationService
                     'matricNumber' => $matricNumber,
                     'programId' => $programChoice->program_id,
                     'source' => 'programChoice (no formal Admission — Certificate-track)',
+                    'cohortId' => $application?->cohort_id,
                 ],
             ]);
             Log::info('Student record created from program choice (no formal Admission)', ['userId' => $user->id, 'studentId' => $student->id, 'matricNumber' => $matricNumber]);

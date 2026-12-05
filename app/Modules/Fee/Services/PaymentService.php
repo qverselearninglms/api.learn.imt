@@ -194,6 +194,8 @@ class PaymentService
         $this->releaseWithheldResults($invoice);
         // A waived invoice counts as paid for exam clearance.
         $this->notifyExamClearance((int) $invoice->id);
+        // ... and as paid for a registration fee (2026-12-05).
+        app(\App\Modules\Enrollment\Services\RegistrationFeeService::class)->onInvoiceSettled($invoice->fresh());
 
         return $invoice->fresh();
     }
@@ -1224,6 +1226,9 @@ class PaymentService
 
         $this->checkAdmissionCompletion($user);
         $this->releaseWithheldResults($invoice);
+
+        // 2026-12-05: a paid registration fee registers the compulsory courses (never throws).
+        app(\App\Modules\Enrollment\Services\RegistrationFeeService::class)->onInvoiceSettled($invoice);
     }
 
     /**
