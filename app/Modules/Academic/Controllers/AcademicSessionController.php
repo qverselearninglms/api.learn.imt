@@ -98,6 +98,11 @@ class AcademicSessionController extends Controller
         if ($start !== null && $end !== null) {
             $this->academic->assertNoOverlap($targetMajorProgramId, $start, $end, $session->id);
         }
+        // The name must be free there (the request's own rule only runs when
+        // a name is sent; a move alone would hit the unique index).
+        $name = $payload['name'] ?? $session->name;
+        abort_if($movesScope && AcademicSession::query()->where('id', '!=', $session->id)->where('name', $name)->where('major_program_id', $targetMajorProgramId)->exists(),
+            Response::HTTP_UNPROCESSABLE_ENTITY, "SESSION_NAME_TAKEN: a session named {$name} already exists there. Rename one of them first.");
         // One active session per scope: an active session can't join a
         // major program that already runs one.
         if ($movesScope && $session->is_active) {
