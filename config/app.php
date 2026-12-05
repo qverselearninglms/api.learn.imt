@@ -71,6 +71,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | System Account
+    |--------------------------------------------------------------------------
+    |
+    | Email of the account scheduled jobs act as (moodle:sync-courses,
+    | assessments:sync-all, moodle:scan-enrollment-drift). Differs per
+    | deployment. Empty, or no such account: the oldest super admin
+    | (App\Support\SystemAccount).
+    */
+    'system_account_email' => env('SYSTEM_ACCOUNT_EMAIL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |
