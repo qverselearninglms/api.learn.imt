@@ -9,6 +9,7 @@ use App\Models\Enrollment\StudentEnrollment;
 use App\Models\Progression\PromotionPolicy;
 use App\Models\Progression\StudentSessionStanding;
 use App\Models\Result\Grade;
+use App\Modules\Admission\Services\EntryLevelResolver;
 use App\Modules\Progression\Services\CarryoverService;
 use App\Modules\Progression\Services\RegistrationGateService;
 use Illuminate\Http\JsonResponse;
@@ -115,8 +116,12 @@ class RegistrationContextController extends ProgressionBaseController
 
     private function levelCourses($student, Semester $semester): array
     {
-        $currentLevelValue = $student->currentLevel?->numeric_value;
-        if ($currentLevelValue === null) {
+        // 2026-12-05: certificate and foundational programmes (and session-only
+        // major programmes) keep no per-student level (EntryLevelResolver::
+        // usesLevels()), so their students saw no courses at all. They get
+        // their whole programme curriculum offered this semester instead.
+        $byLevel = EntryLevelResolver::usesLevels($student->program);
+        if ($byLevel && $student->currentLevel?->numeric_value === null) {
             return [];
         }
 
@@ -125,7 +130,7 @@ class RegistrationContextController extends ProgressionBaseController
         // level_courses must be the student's OWN program curriculum, never a system-wide list.
         $requiredByCourseId = \App\Models\Course\ProgramCourse::query()
             ->where('program_id', $student->program_id)
-            ->whereHas('course', fn ($q) => $q->where('level_id', $student->current_level_id))
+            ->when($byLevel, fn ($q) => $q->whereHas('course', fn ($c) => $c->where('level_id', $student->current_level_id)))
             ->pluck('is_required', 'course_id');
 
         if ($requiredByCourseId->isEmpty()) {
