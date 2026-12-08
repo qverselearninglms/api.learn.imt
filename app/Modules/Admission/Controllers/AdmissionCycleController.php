@@ -56,13 +56,20 @@ class AdmissionCycleController extends Controller
             // A shared session (major_program_id = null) is a valid fallback
             // for a major-program selection, so include it without widening a
             // caller's explicitly assigned major-program scope.
+            // No scope and no ?majorProgramId (null, e.g. an applicant who
+            // hasn't picked a major program yet) means every open cycle
+            // (2026-12-08): it used to mean shared sessions only, so an
+            // applicant saw "Admissions are closed" while the only open
+            // cycle was in a major program's own session.
             $scopeIds = $this->resolveMajorProgramScopeIds($user, $request);
-            $query->whereHas('session', function ($sessions) use ($scopeIds): void {
-                $sessions->whereNull('major_program_id');
-                if ($scopeIds !== null && $scopeIds !== []) {
-                    $sessions->orWhereIn('major_program_id', $scopeIds);
-                }
-            });
+            if ($scopeIds !== null) {
+                $query->whereHas('session', function ($sessions) use ($scopeIds): void {
+                    $sessions->whereNull('major_program_id');
+                    if ($scopeIds !== []) {
+                        $sessions->orWhereIn('major_program_id', $scopeIds);
+                    }
+                });
+            }
             $cycles = $query->with('session')->orderByDesc('application_start_date')->orderByDesc('id')->get();
 
             return response()->json([
