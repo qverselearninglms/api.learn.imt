@@ -24,11 +24,11 @@ class IssueFixTest extends TestCase
 
     public function test_a_defaulted_level_links_to_the_students_edit_dialog(): void
     {
-        $fix = IssueFix::for('LEVEL_DEFAULTED', 'Students', 'application_payments', '216', [], ['studentMatric' => 'ESUT/2024/123'] + self::LOOKUPS);
+        $fix = IssueFix::for('LEVEL_DEFAULTED', 'Students', 'application_payments', '216', [], ['studentMatric' => 'IMT/2024/123'] + self::LOOKUPS);
 
         $this->assertSame('app', $fix['where']);
-        $this->assertSame('/admin/users/students?matric=ESUT%2F2024%2F123&edit=1', $fix['link']);
-        $this->assertSame('Edit student ESUT/2024/123', $fix['linkLabel']);
+        $this->assertSame('/admin/users/students?matric=IMT%2F2024%2F123&edit=1', $fix['link']);
+        $this->assertSame('Edit student IMT/2024/123', $fix['linkLabel']);
     }
 
     public function test_settings_app_pages_and_information_only(): void

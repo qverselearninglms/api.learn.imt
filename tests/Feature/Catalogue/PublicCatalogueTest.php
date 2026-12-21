@@ -10,7 +10,7 @@ use App\Models\Academic\Program;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
-/** GET /api/v1/catalogue/faculties — PolyNek-API-SCHEMA/catalogue/API_CONTRACT.md. */
+/** GET /api/v1/catalogue/faculties — IMT-API-SCHEMA/catalogue/API_CONTRACT.md. */
 class PublicCatalogueTest extends TestCase
 {
     use DatabaseTransactions;

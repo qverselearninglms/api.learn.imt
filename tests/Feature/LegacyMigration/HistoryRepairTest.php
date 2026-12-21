@@ -62,7 +62,7 @@ class HistoryRepairTest extends TestCase
         $course = fn (string $code, int $semester, bool $curriculum) => tap(Course::query()->create(['code' => $code, 'title' => $code, 'credit_units' => 2, 'course_type' => 'DEPARTMENTAL', 'level_id' => $l100->id, 'curriculum_semester' => $semester]),
             fn ($c) => $curriculum ? DB::table('program_courses')->insert(['program_id' => $program->id, 'course_id' => $c->id, 'is_required' => true]) : null);
         $tag = strtoupper(substr($u, 2, 4));
-        $curr113 = $course("ESUT-X$tag 113", 1, true);
+        $curr113 = $course("IMT-X$tag 113", 1, true);
         $old113 = $course("X$tag 113", 1, false);
         $b104 = $course("X$tag 104", 2, true);
         $orientation = $course("ODL$tag 001", 1, true);
@@ -112,7 +112,7 @@ class HistoryRepairTest extends TestCase
         $this->actingAs($admin, 'api')->postJson('/api/v1/system/legacy-migration/history-repair')->assertOk()->assertJsonPath('data.applied', true);
 
         $this->assertSame($y1s2->id, (int) DB::table('grades')->where('id', $g104)->value('semester_id'), '2SM -> second semester');
-        $this->assertSame($curr113->id, (int) DB::table('grades')->where('id', $g113)->value('course_id'), 'X 113 -> the curriculum ESUT-X 113');
+        $this->assertSame($curr113->id, (int) DB::table('grades')->where('id', $g113)->value('course_id'), 'X 113 -> the curriculum IMT-X 113');
         foreach ([$guess, $wrongSem, $reused] as $id) {
             $this->assertFalse(DB::table('student_enrollments')->where('id', $id)->exists(), "registration $id removed");
         }

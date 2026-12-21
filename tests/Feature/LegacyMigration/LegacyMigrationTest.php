@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * Legacy migration end to end, against the REAL old schema
- * (tests/Fixtures/legacy_odl_schema.sql = odl.esut.api's
+ * (tests/Fixtures/legacy_odl_schema.sql = odl.imt.api's
  * database/schema/mysql-schema.sql) loaded into a separate database
  * (LEGACY_TEST_DB_DATABASE, default "legacy_ci", created if missing).
  * Steps run inline (config legacy_migration.runner = inline).
@@ -94,7 +94,7 @@ class LegacyMigrationTest extends TestCase
             'id' => 101, 'first_name' => 'Ada', 'last_name' => 'Obi', 'other_name' => 'N', 'program' => 'DEGREE', 'level' => '200',
             'academic_session' => '2024-2025', 'current_academic_session' => '2025-2026', 'department_id' => 7, 'faculty_id' => 1,
             'nationality' => 'Nigerian', 'state' => 'Enugu', 'phone_number' => '08030000001', 'email' => 'Ada.Obi@Example.com',
-            'gender' => 'female', 'password' => $this->hash, 'reference' => 'APP-REF-101', 'amount' => 10000, 'reg_number' => 'ESUT/ODL/2024/001',
+            'gender' => 'female', 'password' => $this->hash, 'reference' => 'APP-REF-101', 'amount' => 10000, 'reg_number' => 'IMT/ODL/2024/001',
             'admission_status' => 'ADMITTED', 'application_payment_status' => 'FULLY_PAID', 'acceptance_fee_payment_status' => 'FULLY_PAID',
             'tuition_payment_status' => 'PART_PAID', 'tuition_amount_paid' => 100000, 'progress_status' => 'ACCEPTED', 'created_at' => '2024-10-05 09:00:00',
         ]);
@@ -111,7 +111,7 @@ class LegacyMigrationTest extends TestCase
         $l->table('users')->insert([
             'id' => 101, 'first_name' => 'Ada', 'last_name' => 'Obi', 'role' => 'STUDENT', 'program' => 'DEGREE', 'level' => '200',
             'department_id' => 7, 'nationality' => 'Nigerian', 'phone_number' => '08030000001', 'email' => 'ada.obi@example.com',
-            'password' => $this->hash, 'amount' => 0, 'reg_number' => 'ESUT/ODL/2024/001',
+            'password' => $this->hash, 'amount' => 0, 'reg_number' => 'IMT/ODL/2024/001',
         ]);
         // A tutor.
         $l->table('users')->insert([
@@ -136,12 +136,12 @@ class LegacyMigrationTest extends TestCase
         $l->table('users')->insert([
             'id' => 102, 'first_name' => 'Chidi', 'last_name' => 'Eze', 'role' => 'STUDENT', 'program' => 'DEGREE', 'level' => '100',
             'academic_session' => '2025-2026', 'department_id' => 7, 'nationality' => 'Nigerian', 'phone_number' => '08030000003',
-            'email' => 'chidi@example.com', 'password' => $this->hash, 'amount' => 0, 'reg_number' => 'ESUT/ODL/2025/002',
+            'email' => 'chidi@example.com', 'password' => $this->hash, 'amount' => 0, 'reg_number' => 'IMT/ODL/2025/002',
         ]);
         $l->table('enrollments')->insert([
-            ['id' => 1, 'first_name' => 'Chidi', 'last_name' => 'Eze', 'email' => 'chidi@example.com', 'reg_number' => 'ESUT/ODL/2025/002', 'academic_session' => '2025-2026', 'phone' => '0803', 'department' => 'BUA', 'programme' => 'DEGREE', 'paying_for' => 'Tuition Fee Payment', 'amount' => 195000, 'reference' => 'CREDO-ENR-1', 'payment_status' => 1, 'created_at' => $now],
+            ['id' => 1, 'first_name' => 'Chidi', 'last_name' => 'Eze', 'email' => 'chidi@example.com', 'reg_number' => 'IMT/ODL/2025/002', 'academic_session' => '2025-2026', 'phone' => '0803', 'department' => 'BUA', 'programme' => 'DEGREE', 'paying_for' => 'Tuition Fee Payment', 'amount' => 195000, 'reference' => 'CREDO-ENR-1', 'payment_status' => 1, 'created_at' => $now],
             ['id' => 2, 'first_name' => 'Bola', 'last_name' => 'Ade', 'email' => 'bola@example.com', 'reg_number' => '', 'academic_session' => '2025-2026', 'phone' => '0803', 'department' => 'BUA', 'programme' => 'DEGREE', 'paying_for' => 'Tuition Fee Payment', 'amount' => 195000, 'reference' => 'CREDO-ENR-2', 'payment_status' => 0, 'created_at' => $now],
-            ['id' => 3, 'first_name' => 'Ada', 'last_name' => 'Obi', 'email' => 'ada.obi@example.com', 'reg_number' => 'ESUT/ODL/2024/001', 'academic_session' => '2025-2026', 'phone' => '0803', 'department' => 'BUA', 'programme' => 'DEGREE', 'paying_for' => 'Tuition Fee Payment', 'amount' => 100000, 'reference' => 'CREDO-TUI-2', 'payment_status' => 1, 'created_at' => $now],
+            ['id' => 3, 'first_name' => 'Ada', 'last_name' => 'Obi', 'email' => 'ada.obi@example.com', 'reg_number' => 'IMT/ODL/2024/001', 'academic_session' => '2025-2026', 'phone' => '0803', 'department' => 'BUA', 'programme' => 'DEGREE', 'paying_for' => 'Tuition Fee Payment', 'amount' => 100000, 'reference' => 'CREDO-TUI-2', 'payment_status' => 1, 'created_at' => $now],
         ]);
         // An old-portal admin (separate `admins` table / guard).
         $l->table('admins')->insert(['id' => 1, 'first_name' => 'Old', 'last_name' => 'Admin', 'email' => 'boss@example.com', 'password' => $this->hash, 'created_at' => $now]);
@@ -282,14 +282,14 @@ class LegacyMigrationTest extends TestCase
         $this->assertSame($userId, $this->newUserFor('users', 101));
         $user = DB::table('users')->find($userId);
         $this->assertSame('ada.obi@example.com', $user->email);
-        $this->assertSame('esut/odl/2024/001', $user->username);
+        $this->assertSame('imt/odl/2024/001', $user->username);
         $this->assertSame($this->hash, $user->password_hash);
         $this->assertSame(0, (int) $user->must_reset_password);
-        $this->postJson('/api/v1/auth/login', ['emailOrUsername' => 'ESUT/ODL/2024/001', 'password' => self::PASSWORD])->assertOk();
+        $this->postJson('/api/v1/auth/login', ['emailOrUsername' => 'IMT/ODL/2024/001', 'password' => self::PASSWORD])->assertOk();
         $this->postJson('/api/v1/auth/login', ['emailOrUsername' => 'ada.obi@example.com', 'password' => self::PASSWORD])->assertOk();
 
         $student = DB::table('students')->where('user_id', $userId)->first();
-        $this->assertSame('ESUT/ODL/2024/001', $student->matric_number);
+        $this->assertSame('IMT/ODL/2024/001', $student->matric_number);
         $this->assertSame(200, (int) DB::table('levels')->where('id', $student->current_level_id)->value('numeric_value'));
         $this->assertSame('Nsukka', $student->lga_of_origin);
 
@@ -384,7 +384,7 @@ class LegacyMigrationTest extends TestCase
         $this->assertTrue($overview['legacyConnection']['ok']);
         $this->assertCount(12, $overview['steps']);
         $this->assertSame(7, $overview['safety']['credoArchived']);
-        $lookup = $this->actingAs($admin, 'api')->getJson('/api/v1/system/legacy-migration/lookup?q=' . urlencode('ESUT/ODL/2024/001'))->assertOk()->json('data');
+        $lookup = $this->actingAs($admin, 'api')->getJson('/api/v1/system/legacy-migration/lookup?q=' . urlencode('IMT/ODL/2024/001'))->assertOk()->json('data');
         $this->assertSame('application_payments', $lookup['legacy']['source']);
         $this->assertSame($userId, $lookup['migrated']['userId']);
         $this->assertTrue(collect($lookup['checks'])->every(fn ($c) => $c['ok'] || $c['label'] === 'Linked to Moodle'));

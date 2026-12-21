@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * 2026-11-19: after an instance reset, ESUT's application form steps had no
- * questions (Polynek's had the standard ones), and the steps were under the
+ * 2026-11-19: after an instance reset, IMT's application form steps had no
+ * questions (IMT's had the standard ones), and the steps were under the
  * old lowercase keys. The repair migration and the reset seeder both
  * restore the standard questions to empty steps and leave admin-edited
  * steps alone.

@@ -86,9 +86,12 @@ class MailCheckCommand extends Command
 
         $this->newLine();
         try {
-            Mail::raw('This is a test email from the ODL portal (php artisan mail:check). If you got it, invites will send too.', function ($m) use ($to) {
-                $m->to($to)->subject('ODL portal test email');
-            });
+            Mail::raw(
+                "Dear Clinton,\n\nWe have received your application for admission to IMT Digital Orientation Program.\n\nApplication number: IMT-PREVIEW-00001\nProgramme: Digital Orientation\n\nYour application is now being reviewed. We will contact you by email if anything is missing. You can follow its progress by signing in to the portal at " . rtrim((string) config('app.frontend_url', config('app.url')), '/') . ".\n\nRegards,\nAdmissions, IMT Digital Orientation Program\n\nThis is a preview email sent by php artisan mail:check.",
+                function ($m) use ($to) {
+                    $m->to($to)->subject('Application received: IMT-PREVIEW-00001');
+                },
+            );
             $this->info("Test email accepted by \"$mailer\" for $to. Check the inbox (and spam).");
 
             return self::SUCCESS;

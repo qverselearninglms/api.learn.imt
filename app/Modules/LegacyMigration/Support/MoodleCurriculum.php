@@ -11,7 +11,7 @@ use Throwable;
  * Where a course sits in Moodle's category tree, used by the Courses step
  * when the old portal has no course category (course_assignments) for it.
  *
- * ESUT files every course under Faculty / Department / Level / Semester
+ * IMT files every course under Faculty / Department / Level / Semester
  * (e.g. "ODL Programs / Social Sciences / Economics / Level 100 /
  * 1st Semester"), the same structure run.api reads with
  * resolveCourseCategoryContext(). Found live 2026-11-12: GST 111, LAW 112,
@@ -48,7 +48,7 @@ final class MoodleCurriculum
         }
     }
 
-    /** "ESUT-Eco 114", "eco  114", "ECO114" -> "ECO114"-style compact key. */
+    /** "IMT-Eco 114", "eco  114", "ECO114" -> "ECO114"-style compact key. */
     public static function key(string $code): string
     {
         return preg_replace('/[^A-Z0-9]/', '', Str::upper($code));
@@ -117,7 +117,7 @@ final class MoodleCurriculum
     /**
      * The portal course already linked (LMS Sync) to the LMS course with this
      * code, whatever the portal course's own code is ("ECO 114" here,
-     * "ESUT-ECO 114" in the LMS), so the migration reuses it instead of
+     * "IMT-ECO 114" in the LMS), so the migration reuses it instead of
      * making a second course, and results find it.
      */
     public static function portalCourseFor(string $code): ?int

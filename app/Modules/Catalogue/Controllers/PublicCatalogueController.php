@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * Public, read-only programme catalogue for the marketing site
- * (PolyNek-API-SCHEMA/catalogue/API_CONTRACT.md). No auth:api — listed in
+ * (IMT-API-SCHEMA/catalogue/API_CONTRACT.md). No auth:api — listed in
  * RouteAuthenticationTest::PUBLIC_URIS.
  */
 class PublicCatalogueController extends Controller

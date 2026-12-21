@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Legacy migration (odl.esut.api -> this app), docs/legacy-migration.
+ * Legacy migration (odl.imt.api -> this app), docs/legacy-migration.
  *
  * - legacy_migration_runs    one row per step run started from the super
  *                            admin screen or `php artisan odl:legacy-migrate`

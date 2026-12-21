@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Instance reset never touches the configuration (2026-11-19): a reset
- * wiped ESUT's admission form questions. Runs the real reset job end to end.
+ * wiped IMT's admission form questions. Runs the real reset job end to end.
  *
  * TRUNCATE commits on its own and cannot be rolled back, so this cannot use
  * DatabaseTransactions on the shared test database like the other tests.

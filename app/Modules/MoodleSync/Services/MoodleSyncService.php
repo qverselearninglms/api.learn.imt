@@ -1037,7 +1037,7 @@ class MoodleSyncService
         }
 
         // A portal course with the same code (ignoring spaces, punctuation
-        // and the ESUT prefix) that no LMS course is linked to yet is this
+        // and the IMT prefix) that no LMS course is linked to yet is this
         // course: link it instead of making a second one (2026-11-16).
         $key = \App\Modules\MoodleSync\Support\CourseSync::key((string) ($course->shortname ?? ''));
         if ($key !== '') {
@@ -1292,10 +1292,10 @@ class MoodleSyncService
     /** Sanitizes a Moodle shortname into courses.code's varchar(15)/unique constraint, deduping with a numeric suffix on collision. */
     private function deriveUniqueCourseCode(string $shortname): string
     {
-        // The LMS short name as it is ("ESUT-CSC 112") when it fits and is
+        // The LMS short name as it is ("IMT-CSC 112") when it fits and is
         // free (2026-11-16): the LMS is the source of truth for course
-        // codes, and stripping punctuation made "ESUTCSC112" next to the
-        // migration's "ESUT-CSC 112" - two courses for one LMS course.
+        // codes, and stripping punctuation made "IMTCSC112" next to the
+        // migration's "IMT-CSC 112" - two courses for one LMS course.
         $asIs = strtoupper(trim((string) preg_replace('/\s+/', ' ', $shortname)));
         if ($asIs !== '' && strlen($asIs) <= 15 && ! Course::query()->where('code', $asIs)->exists()) {
             return $asIs;

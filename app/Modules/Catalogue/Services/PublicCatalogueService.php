@@ -7,7 +7,7 @@ use App\Models\Academic\Program;
 use Illuminate\Support\Collection;
 
 /**
- * Public programme catalogue — PolyNek-API-SCHEMA/catalogue/API_CONTRACT.md.
+ * Public programme catalogue — IMT-API-SCHEMA/catalogue/API_CONTRACT.md.
  *
  * Read-only and unauthenticated: the public marketing site lists the
  * faculties and programmes an institution offers before a visitor signs in.

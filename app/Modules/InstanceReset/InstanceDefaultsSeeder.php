@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Admission form questions are re-seeded too (since 2026-11-19): every
  * FORM step left with no questions gets the standard set
- * (StandardAdmissionForm, the same set Polynek has). Before that, a reset
+ * (StandardAdmissionForm, the same set IMT has). Before that, a reset
  * left every step of the application form empty. Notification templates
  * other than the welcome email (see WelcomeEmailTemplate) have no default
  * set, so a reset simply clears them, matching TABLE_AUDIT.md's Q8.

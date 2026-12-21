@@ -109,7 +109,7 @@ return [
             'sslmode' => 'prefer',
         ],
 
-        // The OLD odl.esut.api database, read by the legacy migration
+        // The OLD odl.imt.api database, read by the legacy migration
         // (app/Modules/LegacyMigration, docs/legacy-migration/RUNBOOK.md).
         // Nothing in this app writes to it: give LEGACY_DB_USERNAME
         // SELECT-only grants on a copy (or the frozen original) of that DB.

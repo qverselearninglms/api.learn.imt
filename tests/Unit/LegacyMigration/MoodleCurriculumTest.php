@@ -37,7 +37,7 @@ class MoodleCurriculumTest extends TestCase
 
     public function test_codes_match_regardless_of_case_spaces_and_dashes(): void
     {
-        $this->assertSame(MoodleCurriculum::key('ESUT-ECO 114'), MoodleCurriculum::key('ESUT-Eco 114'));
+        $this->assertSame(MoodleCurriculum::key('IMT-ECO 114'), MoodleCurriculum::key('IMT-Eco 114'));
         $this->assertSame(MoodleCurriculum::key('Eco 301'), MoodleCurriculum::key('ECO301'));
     }
 

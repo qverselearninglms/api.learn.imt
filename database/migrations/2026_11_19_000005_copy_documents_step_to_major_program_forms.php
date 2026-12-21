@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
  * no documents. The applicant's major program form had no Documents step, so
  * nothing was asked for and nothing was kept. Every major program form that
  * does not ask for the passport photograph gets the standard Documents step
- * (as seeded by 2026_09_14_000008, same as Polynek): passport (required),
+ * (as seeded by 2026_09_14_000008, same as IMT): passport (required),
  * First School Leaving Certificate, O-Level result, other documents.
  *
  * - no DOCUMENTS row for the major program -> the step and its fields are added, last on the form;

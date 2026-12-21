@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * 2026-11-18: a major program's own form had no Personal Information step,
  * so the server rejected applications for state, LGA, religion... The copy
- * migration gives it the standard step and questions (as Polynek has them).
+ * migration gives it the standard step and questions (as IMT has them).
  */
 class PersonalInfoStepCopyTest extends TestCase
 {

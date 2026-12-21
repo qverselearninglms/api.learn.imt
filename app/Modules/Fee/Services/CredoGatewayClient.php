@@ -236,7 +236,7 @@ class CredoGatewayClient implements PaymentGatewayContract
             'Authorization' => trim($key),
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
-            'User-Agent' => 'ESUT-ODL-Portal/1.0 (+' . rtrim((string) config('app.url'), '/') . ')',
+            'User-Agent' => 'IMT-Portal/1.0 (+' . rtrim((string) config('app.url'), '/') . ')',
         ])->asJson()->connectTimeout(5)->timeout(20);
         $url = rtrim($baseUrl, '/') . $path;
         if (! str_starts_with(strtolower($url), 'https://') && app()->environment('production')) {

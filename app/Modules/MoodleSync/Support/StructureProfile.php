@@ -53,7 +53,7 @@ final class StructureProfile
                 ['depth' => 5, 'typeCode' => 'SEMESTER', 'label' => 'Semester', 'namePattern' => 'semester'],
             ],
         ],
-        // Nigerian university (ESUT ODL, 2026-11-12): Faculty → Department →
+        // Nigerian university (IMT ODL, 2026-11-12): Faculty → Department →
         // "Level 100" / "100 Level" / "100L" → 1st/2nd Semester. No programme
         // tier in Moodle; levels map to the portal's "100 Level" etc.
         'UNIVERSITY' => [

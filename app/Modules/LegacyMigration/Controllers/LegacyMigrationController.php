@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Super admin screen for the odl.esut.api -> this app migration
+ * Super admin screen for the odl.imt.api -> this app migration
  * (docs/legacy-migration/API_CONTRACT.md). super_admin only, enforced here
  * on every action, like InstanceResetController.
  */

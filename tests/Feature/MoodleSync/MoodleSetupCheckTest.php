@@ -74,7 +74,7 @@ class MoodleSetupCheckTest extends TestCase
     private function siteInfo(): void
     {
         $functions = array_map(fn ($f) => ['name' => $f], MoodleSetupCheckService::REQUIRED_FUNCTIONS);
-        $this->mock(MoodleApiClient::class, fn ($m) => $m->shouldReceive('getSiteInfo')->andReturn(['userid' => self::WS_USER, 'username' => 'portal_ws', 'fullname' => 'Portal', 'sitename' => 'ESUT LMS', 'siteurl' => 'https://lms.test', 'functions' => $functions]));
+        $this->mock(MoodleApiClient::class, fn ($m) => $m->shouldReceive('getSiteInfo')->andReturn(['userid' => self::WS_USER, 'username' => 'portal_ws', 'fullname' => 'Portal', 'sitename' => 'IMT LMS', 'siteurl' => 'https://lms.test', 'functions' => $functions]));
     }
 
     private function admin(string $tag): User

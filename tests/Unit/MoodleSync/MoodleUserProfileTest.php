@@ -9,7 +9,7 @@ class MoodleUserProfileTest extends TestCase
 {
     public function test_admitted_in_the_old_portal_when_it_has_a_reg_number(): void
     {
-        $a = MoodleUserProfile::admission(null, null, [], [(object) ['id' => 7, 'reg_number' => 'ESUT/2024/1', 'admission_status' => 'ADMITTED']]);
+        $a = MoodleUserProfile::admission(null, null, [], [(object) ['id' => 7, 'reg_number' => 'IMT/2024/1', 'admission_status' => 'ADMITTED']]);
 
         $this->assertSame('ADMITTED', $a['status']);
         $this->assertStringContainsString('not imported', $a['detail']);

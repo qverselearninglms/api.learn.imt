@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Every major program's application form gets the Personal Information step
- * (2026-11-18), as Polynek has it: the institution-default PERSONAL_INFO step
+ * (2026-11-18), as IMT has it: the institution-default PERSONAL_INFO step
  * and its questions (nationality, state, LGA, religion, date of birth,
  * gender, hometown, hometown and contact address, disability - seeded by
  * 2026_09_14_000008, same in both codebases) are copied onto each major
@@ -22,7 +22,7 @@ return new class extends Migration
     public function up(): void
     {
         $bool = fn($field, $op) => json_encode(['field' => $field, 'op' => $op]);
-        // The standard questions, exactly as seeded by 2026_09_14_000008 (Polynek has the same).
+        // The standard questions, exactly as seeded by 2026_09_14_000008 (IMT has the same).
         $standard = [
             ['key' => 'nationality', 'label' => 'Nationality', 'type' => 'SELECT', 'order' => 1, 'is_required' => true, 'locked_required' => true, 'system_key' => 'nationality', 'options_source' => 'COUNTRIES'],
             ['key' => 'state_of_origin', 'label' => 'State of Origin', 'type' => 'SELECT', 'order' => 2, 'is_required' => true, 'locked_required' => true, 'system_key' => 'stateOfOrigin', 'options_source' => 'STATES', 'depends_on' => 'nationality'],

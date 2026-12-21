@@ -97,7 +97,7 @@ final class ResetCatalogue
      * Tables a reset must never touch, with why. Before 2026-11-19 the
      * admission configuration, academic structure, finance configuration,
      * campus setup and system defaults were cleared (and some re-seeded);
-     * a reset wiped ESUT's application form questions. A run refuses to
+     * a reset wiped IMT's application form questions. A run refuses to
      * start if any of these is also in RESET_TABLES or RESET_PARTIAL_TABLES
      * (assertConsistent()), and checks their row counts and MAX(id) are
      * unchanged when it finishes.

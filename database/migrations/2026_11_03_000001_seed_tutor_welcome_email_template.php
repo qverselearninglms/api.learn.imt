@@ -27,11 +27,11 @@ return new class extends Migration
 
         DB::table('notification_templates')->insert([
             'name' => 'tutor_welcome_email',
-            'subject' => 'Your odlesut account has been created',
+            'subject' => 'Your odlimt account has been created',
             'body' => implode("\n", [
                 'Hello {{firstName}},',
                 '',
-                'An account has been created for you on odl.esut.',
+                'An account has been created for you on odl.imt.',
                 '',
                 'Email: {{email}}',
                 'Temporary password: {{tempPassword}}',
@@ -41,7 +41,7 @@ return new class extends Migration
                 'You will be asked to change this password after your first login.',
                 'If you were not expecting this email, please ignore it.',
                 '',
-                'odlesut',
+                'odlimt',
             ]),
             'channel' => 'EMAIL',
             'is_active' => true,
