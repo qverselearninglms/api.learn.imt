@@ -51,9 +51,16 @@ class Invoice extends ApiModel
         return $this->belongsTo(User::class, 'waived_by');
     }
 
+    /**
+     * Amount still owed, e.g. "5000.00". Worked in whole kobo (exact for
+     * 2-decimal money) rather than bcsub(): production PHP has no bcmath
+     * extension, and every registration page load crashed on it (2026-12-21).
+     */
     public function balance(): string
     {
-        return bcsub((string) $this->amount, (string) ($this->amount_paid ?? 0), 2);
+        $kobo = static fn ($naira): int => (int) round(((float) ($naira ?? 0)) * 100);
+
+        return number_format(($kobo($this->amount) - $kobo($this->amount_paid)) / 100, 2, '.', '');
     }
 
     /**
