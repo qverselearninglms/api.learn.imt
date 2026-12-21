@@ -117,7 +117,7 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        'address' => env('MAIL_FROM_ADDRESS', 'no-reply@learn.imt.edu.ng'),
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 

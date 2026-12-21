@@ -156,12 +156,15 @@ class ApplicationController extends Controller
             'message' => ['required', 'string', 'min:5', 'max:5000'],
         ]);
         $sender = trim("{$actor->first_name} {$actor->last_name}") ?: 'Admissions Office';
+        $application->loadMissing('program.majorProgram');
+        $admissionsName = $application->program?->majorProgram?->name ?? 'Institute of Management and Technology';
         $body = sprintf(
-            "Dear %s,\n\n%s\n\nApplication number: %s\n\nRegards,\n%s\nAdmissions Office, ESUT ODL",
+            "Dear %s,\n\n%s\n\nApplication number: %s\n\nRegards,\n%s\nAdmissions, %s",
             trim("{$application->first_name} {$application->last_name}") ?: 'Applicant',
             trim($data['message']),
             $application->application_number,
             $sender,
+            $admissionsName,
         );
         $notifications = app(\App\Modules\Notification\Services\NotificationService::class);
         $email = $notifications->send(['userId' => $application->user_id, 'channel' => 'EMAIL', 'subject' => $data['subject'], 'body' => $body], $actor);

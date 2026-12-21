@@ -12,14 +12,14 @@ class MoodleCategoryTreeTest extends TestCase
         $rows = MoodleCategoryTree::flatten([
             ['id' => 5, 'name' => '100 Level', 'parent' => 3, 'sortorder' => 1, 'coursecount' => 12],
             ['id' => 1, 'name' => 'Miscellaneous', 'parent' => 0, 'sortorder' => 2],
-            ['id' => 2, 'name' => 'ESUT ODL', 'parent' => 0, 'sortorder' => 1],
+            ['id' => 2, 'name' => 'IMT ODL', 'parent' => 0, 'sortorder' => 1],
             ['id' => 3, 'name' => 'Computer Science', 'parent' => 4, 'sortorder' => 1],
             ['id' => 4, 'name' => 'Physical Sciences', 'parent' => 2, 'sortorder' => 1],
         ]);
 
         $this->assertSame([2, 4, 3, 5, 1], array_column($rows, 'id'));
         $this->assertSame([0, 1, 2, 3, 0], array_column($rows, 'depth'));
-        $this->assertSame('ESUT ODL / Physical Sciences / Computer Science / 100 Level', $rows[3]['path']);
+        $this->assertSame('IMT ODL / Physical Sciences / Computer Science / 100 Level', $rows[3]['path']);
         $this->assertNull($rows[0]['parentId']);
         $this->assertSame(1, $rows[0]['childCount']);
         $this->assertSame(12, $rows[3]['courseCount']);

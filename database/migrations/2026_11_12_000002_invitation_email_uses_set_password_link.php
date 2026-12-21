@@ -17,7 +17,7 @@ return new class extends Migration
     private const BODY = [
         'Hello {{firstName}},',
         '',
-        'An account has been created for you on the ESUT Open and Distance Learning (ODL) portal.',
+        'An account has been created for you on the IMT Open and Distance Learning (ODL) portal.',
         '',
         'To get started, set your password using this link:',
         '{{setPasswordUrl}}',
@@ -29,14 +29,14 @@ return new class extends Migration
         'If you were not expecting this email, you can safely ignore it.',
         '',
         'Regards,',
-        'ESUT ODL',
+        'IMT ODL',
     ];
 
     public function up(): void
     {
         $row = DB::table('notification_templates')->where('name', 'tutor_welcome_email')->first();
         $values = [
-            'subject' => 'Set up your ESUT ODL portal account',
+            'subject' => 'Set up your IMT ODL portal account',
             'body' => implode("\n", self::BODY),
             'updated_at' => now(),
         ];

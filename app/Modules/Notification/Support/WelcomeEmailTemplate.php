@@ -21,12 +21,12 @@ final class WelcomeEmailTemplate
 {
     public const NAME = 'tutor_welcome_email';
 
-    public const SUBJECT = 'Set up your ESUT ODL portal account';
+    public const SUBJECT = 'Set up your IMT Digital Orientation Program account';
 
     public const BODY = [
         'Hello {{firstName}},',
         '',
-        'An account has been created for you on the ESUT Open and Distance Learning (ODL) portal.',
+        'An account has been created for you on the Institute of Management and Technology portal.',
         '',
         'To get started, set your password using this link:',
         '{{setPasswordUrl}}',
@@ -38,7 +38,7 @@ final class WelcomeEmailTemplate
         'If you were not expecting this email, you can safely ignore it.',
         '',
         'Regards,',
-        'ESUT ODL',
+        'IMT Digital Orientation Program',
     ];
 
     /** Id of the welcome template, creating it first if it does not exist. */

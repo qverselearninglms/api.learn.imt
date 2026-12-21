@@ -364,18 +364,20 @@ class ApplicationService
     {
         $templateId = NotificationTemplate::query()->where('name', 'application_received_email')->value('id');
 
-        $application->loadMissing('program');
+        $application->loadMissing('program.majorProgram');
         // Production 2026-11-19: no template was ever created, so no applicant
         // got this email. A built-in text is sent instead; a template named
         // application_received_email, once an admin creates it, is preferred.
         [$subject, $body] = $templateId !== null ? ['', ''] : [
             'Application received: ' . $application->application_number,
             sprintf(
-                "Dear %s,\n\nWe have received your application for admission to ESUT Open and Distance Learning.\n\nApplication number: %s\nProgramme: %s\n\nYour application is now being reviewed. We will contact you by email if anything is missing. You can follow its progress by signing in to the portal at %s.\n\nRegards,\nAdmissions Office, ESUT ODL",
+                "Dear %s,\n\nWe have received your application for admission to %s.\n\nApplication number: %s\nProgramme: %s\n\nYour application is now being reviewed. We will contact you by email if anything is missing. You can follow its progress by signing in to the portal at %s.\n\nRegards,\nAdmissions, %s",
                 trim($application->first_name . ' ' . $application->last_name) ?: 'Applicant',
+                $application->program?->majorProgram?->name ?? 'Institute of Management and Technology',
                 $application->application_number,
                 $application->program?->name ?? 'N/A',
                 rtrim((string) config('app.frontend_url', config('app.url')), '/'),
+                $application->program?->majorProgram?->name ?? 'Institute of Management and Technology',
             ),
         ];
 

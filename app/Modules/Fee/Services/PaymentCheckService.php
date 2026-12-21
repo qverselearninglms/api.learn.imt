@@ -573,7 +573,7 @@ final class PaymentCheckService
             return ['ok' => false, 'message' => "Only a test-mode Credo key is set up ($source).", 'source' => $source];
         }
         try {
-            $client->verifyTransaction('ESUT-CONNECTION-CHECK-' . now()->format('YmdHis'));
+            $client->verifyTransaction('IMT-CONNECTION-CHECK-' . now()->format('YmdHis'));
 
             return ['ok' => true, 'message' => "Credo answered (using $source).", 'source' => $source];
         } catch (GatewayHttpException $e) {

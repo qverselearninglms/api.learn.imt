@@ -13,11 +13,11 @@ use Illuminate\Support\Facades\DB;
  * (2026-11-13: a TUTOR and a STUDENT row "did not go through" and the
  * browser result was not at hand). Same code as Upload actions.
  *
- *   php artisan qhub:lms-user gregory.chinweuba@esut.edu.ng                  (show the state)
- *   php artisan qhub:lms-user gregory.chinweuba@esut.edu.ng --action=TUTOR   (preview)
- *   php artisan qhub:lms-user gregory.chinweuba@esut.edu.ng --action=TUTOR --apply
+ *   php artisan qhub:lms-user gregory.chinweuba@imt.edu.ng                  (show the state)
+ *   php artisan qhub:lms-user gregory.chinweuba@imt.edu.ng --action=TUTOR   (preview)
+ *   php artisan qhub:lms-user gregory.chinweuba@imt.edu.ng --action=TUTOR --apply
  *   php artisan qhub:lms-user gift.ejilefu92@gmail.com --action=STUDENT --programme=economics --level=100 --apply
- *   php artisan qhub:lms-user gregory.chinweuba@esut.edu.ng --lms-id=140 --action=DELETE
+ *   php artisan qhub:lms-user gregory.chinweuba@imt.edu.ng --lms-id=140 --action=DELETE
  */
 class LmsUserActionCommand extends Command
 {

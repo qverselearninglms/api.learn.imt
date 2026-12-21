@@ -10,7 +10,7 @@ use Throwable;
 /**
  * Resend refuses to send from a domain that is not verified on the account
  * ("The x.org domain is not verified"). MAIL_FROM_ADDRESS is a deploy secret
- * that is easy to get slightly wrong (odl.esut... vs odl-esut...), so instead
+ * that is easy to get slightly wrong (odl.imt... vs odl-imt...), so instead
  * of trusting it we ask Resend - with the API key - which domains ARE
  * verified, and move the From address onto one of them, keeping its local
  * part (no-reply@...). With a correct key, mail goes out whatever domain the

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
  * The standard application form: the FORM steps every institution starts
  * with and the questions each one asks. The questions are the same set as
  * database/migrations/2026_09_14_000008_dynamic_admission_seed_form_fields.php,
- * which Polynek and ESUT share. The step keys, icons and required flags
+ * which IMT and IMT share. The step keys, icons and required flags
  * match 2026_08_26_000002_realign_admission_step_definitions_to_group_registry.php.
  *
  * Two places use this class:

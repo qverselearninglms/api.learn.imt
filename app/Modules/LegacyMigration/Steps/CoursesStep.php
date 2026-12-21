@@ -160,7 +160,7 @@ class CoursesStep extends Step
             return null;
         }
         // The portal's own link from LMS categories to programmes and
-        // departments (Categories screen) first: ESUT's tree has a programme
+        // departments (Categories screen) first: IMT's tree has a programme
         // between department and level ("Economics / B.Sc. Economics /
         // Level 100"), so the name above the level is a programme, not a
         // department (found live 2026-11-13: "department B.Sc. Economics not

@@ -25,18 +25,18 @@ class ResendSenderDomainTest extends TestCase
     {
         $this->fakeDomains([
             ['name' => 'other.org', 'status' => 'verified'],
-            ['name' => 'odl-esut.qverselearning.org', 'status' => 'verified'],
-            ['name' => 'odl.esut.edu.ng', 'status' => 'pending'],
+            ['name' => 'odl-imt.qverselearning.org', 'status' => 'verified'],
+            ['name' => 'odl.imt.edu.ng', 'status' => 'pending'],
         ]);
 
-        $this->assertSame('no-reply@odl-esut.qverselearning.org', app(ResendSenderDomain::class)->resolve('no-reply@odl.esut.edu.ng'));
+        $this->assertSame('no-reply@odl-imt.qverselearning.org', app(ResendSenderDomain::class)->resolve('no-reply@odl.imt.edu.ng'));
     }
 
     public function test_verified_domain_is_kept(): void
     {
-        $this->fakeDomains([['name' => 'odl-esut.qverselearning.org', 'status' => 'verified']]);
+        $this->fakeDomains([['name' => 'odl-imt.qverselearning.org', 'status' => 'verified']]);
 
-        $this->assertSame('no-reply@odl-esut.qverselearning.org', app(ResendSenderDomain::class)->resolve('no-reply@odl-esut.qverselearning.org'));
+        $this->assertSame('no-reply@odl-imt.qverselearning.org', app(ResendSenderDomain::class)->resolve('no-reply@odl-imt.qverselearning.org'));
     }
 
     public function test_any_domain_falls_back_to_a_verified_one(): void
@@ -49,20 +49,20 @@ class ResendSenderDomainTest extends TestCase
     public function test_restricted_key_uses_configured_fallback(): void
     {
         Http::fake(['api.resend.com/domains' => Http::response(['name' => 'restricted_api_key'], 401)]);
-        config(['mail.verified_domain' => 'odl-esut.qverselearning.org']);
+        config(['mail.verified_domain' => 'odl-imt.qverselearning.org']);
 
-        $this->assertSame('no-reply@odl-esut.qverselearning.org', app(ResendSenderDomain::class)->resolve('no-reply@odl.esut.edu.ng'));
+        $this->assertSame('no-reply@odl-imt.qverselearning.org', app(ResendSenderDomain::class)->resolve('no-reply@odl.imt.edu.ng'));
     }
 
     public function test_outgoing_mail_from_is_rewritten(): void
     {
-        $this->fakeDomains([['name' => 'odl-esut.qverselearning.org', 'status' => 'verified']]);
+        $this->fakeDomains([['name' => 'odl-imt.qverselearning.org', 'status' => 'verified']]);
         config(['mail.default' => 'resend']);
 
-        $message = (new \Symfony\Component\Mime\Email())->from(new \Symfony\Component\Mime\Address('no-reply@odl.esut.edu.ng', 'ESUT'));
+        $message = (new \Symfony\Component\Mime\Email())->from(new \Symfony\Component\Mime\Address('no-reply@odl.imt.edu.ng', 'IMT'));
         event(new \Illuminate\Mail\Events\MessageSending($message));
 
-        $this->assertSame('no-reply@odl-esut.qverselearning.org', $message->getFrom()[0]->getAddress());
-        $this->assertSame('ESUT', $message->getFrom()[0]->getName());
+        $this->assertSame('no-reply@odl-imt.qverselearning.org', $message->getFrom()[0]->getAddress());
+        $this->assertSame('IMT', $message->getFrom()[0]->getName());
     }
 }

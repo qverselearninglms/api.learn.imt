@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Step 2 - full copy of the old database.
  *
- * Every row of every business table of odl.esut.api is stored verbatim as
+ * Every row of every business table of odl.imt.api is stored verbatim as
  * JSON in legacy_archive_rows (soft-deleted rows included). The later steps
  * move data into this app's own tables; this copy is the guarantee that
  * nothing is lost along the way - a column with no place in the new schema

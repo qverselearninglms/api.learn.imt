@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Runs one step of the odl.esut.api -> this app migration.
+ * Runs one step of the odl.imt.api -> this app migration.
  * docs/legacy-migration/RUNBOOK.md has the order and the go-live checklist.
  *
  *   php artisan odl:legacy-migrate preflight
@@ -34,7 +34,7 @@ class LegacyMigrateCommand extends Command
         {--limit= : Only process this many records per table (dry runs)}
         {--run= : (internal) the legacy_migration_runs id started from the super admin screen}';
 
-    protected $description = 'Migrate one step of the old ODL portal (odl.esut.api) into this app';
+    protected $description = 'Migrate one step of the old ODL portal (odl.imt.api) into this app';
 
     public function handle(LegacyMigrationService $service): int
     {

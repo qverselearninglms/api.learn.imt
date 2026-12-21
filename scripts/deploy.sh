@@ -173,10 +173,10 @@ run_fs chmod -R ug+rw "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 # idempotently as the deploy user's crontab entry: this app's previous entry
 # (found by its tag) is replaced, never duplicated, so a PHP version change
 # also updates it. A failure only warns - it never fails the deploy.
-CRON_TAG="# odlesut-scheduler:$APP_DIR"
+CRON_TAG="# odlimt-scheduler:$APP_DIR"
 CRON_LINE="* * * * * cd $APP_DIR && $PHP_BIN artisan schedule:run >> /dev/null 2>&1 $CRON_TAG"
 if command -v crontab >/dev/null 2>&1; then
-  if { crontab -l 2>/dev/null | grep -vF "$CRON_TAG" || true; echo "$CRON_LINE"; } | crontab -; then
+  if { crontab -l 2>/dev/null | grep -vF "cd $APP_DIR && $PHP_BIN artisan schedule:run" || true; echo "$CRON_LINE"; } | crontab -; then
     echo "Scheduler cron ensured: $CRON_LINE"
   else
     echo "WARNING: could not install the scheduler cron - add it in cPanel > Cron Jobs: $CRON_LINE"

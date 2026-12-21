@@ -26,7 +26,7 @@ use Throwable;
  *     "1SM"/"2SM", which the import did not read, so every result landed in
  *     the first semester.
  *  3. A result on a course outside the student's curriculum moves to the
- *     curriculum course with the same code (ECO 113 -> ESUT-ECO 113).
+ *     curriculum course with the same code (ECO 113 -> IMT-ECO 113).
  *  4. Every graded course gets an offering for its semester.
  *  5. Registrations in past sessions: kept when graded there; removed when
  *     the course was graded in the other semester, was already passed in
@@ -382,7 +382,7 @@ class HistoryRepairService
 
     private static function norm(?string $code): string
     {
-        return Str::upper(preg_replace('/^ESUT-/i', '', preg_replace('/[\s\x{00A0}]+/u', '', (string) $code)));
+        return Str::upper(preg_replace('/^[A-Z]{4}-/i', '', preg_replace('/[\s\x{00A0}]+/u', '', (string) $code)));
     }
 
     private function act(?int $studentId, string $type, string $detail): void

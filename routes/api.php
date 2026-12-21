@@ -130,7 +130,7 @@ Route::prefix('v1')->group(function () {
         ->prefix('system/instance-reset')
         ->group(base_path('routes/api/instance_reset.php'));
 
-    // Legacy migration (odl.esut.api -> this app, 2026-11-11) - super_admin
+    // Legacy migration (odl.imt.api -> this app, 2026-11-11) - super_admin
     // only (enforced in the controller), docs/legacy-migration/API_CONTRACT.md.
     Route::middleware('auth:api')
         ->prefix('system/legacy-migration')

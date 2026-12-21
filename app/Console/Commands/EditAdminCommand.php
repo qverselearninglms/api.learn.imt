@@ -21,10 +21,10 @@ use Illuminate\Support\Facades\Validator;
  *
  * Examples:
  *   php artisan qhub:admin --list
- *   php artisan qhub:admin jane@esut.edu.ng                       (show)
- *   php artisan qhub:admin jane@esut.edu.ng --major-program=ODL   (limit to ODL)
- *   php artisan qhub:admin jane@esut.edu.ng --all-major-programs  (remove the limit)
- *   php artisan qhub:admin jane@esut.edu.ng --first-name=Jane --add-role=bursary
+ *   php artisan qhub:admin jane@imt.edu.ng                       (show)
+ *   php artisan qhub:admin jane@imt.edu.ng --major-program=ODL   (limit to ODL)
+ *   php artisan qhub:admin jane@imt.edu.ng --all-major-programs  (remove the limit)
+ *   php artisan qhub:admin jane@imt.edu.ng --first-name=Jane --add-role=bursary
  *   php artisan qhub:admin --assign-programmes=ODL                (fix programmes with no major programme)
  */
 class EditAdminCommand extends Command

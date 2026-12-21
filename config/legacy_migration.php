@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Legacy migration: odl.esut.api (old portal) -> this app
+| Legacy migration: odl.imt.api (old portal) -> this app
 |--------------------------------------------------------------------------
 | Read by app/Modules/LegacyMigration. Steps, order and the cut-over plan
 | are in docs/legacy-migration/RUNBOOK.md. The super admin screen
@@ -96,7 +96,7 @@ return [
 
     // People with no email get <reg-number-slug>@<domain> so the account can
     // exist (users.email is required). They sign in with their reg number.
-    'placeholder_email_domain' => env('LEGACY_PLACEHOLDER_EMAIL_DOMAIN', 'students.odl.esut.local'),
+    'placeholder_email_domain' => env('LEGACY_PLACEHOLDER_EMAIL_DOMAIN', 'students.odl.imt.local'),
 
     // Old role -> new role(s).
     'roles' => [

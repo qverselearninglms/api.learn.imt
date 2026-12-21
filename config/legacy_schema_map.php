@@ -2,10 +2,10 @@
 
 /*
 |--------------------------------------------------------------------------
-| odl.esut.api -> this app: where every old column goes
+| odl.imt.api -> this app: where every old column goes
 |--------------------------------------------------------------------------
 | One entry per column of every table of the old database
-| (odl.esut.api database/schema/mysql-schema.sql). The super admin
+| (odl.imt.api database/schema/mysql-schema.sql). The super admin
 | "Structure" screen (GET /system/legacy-migration/schema-compare) and the
 | preflight step compare this map with the LIVE old database and with this
 | app's schema:

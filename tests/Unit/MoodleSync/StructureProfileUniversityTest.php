@@ -5,7 +5,7 @@ namespace Tests\Unit\MoodleSync;
 use App\Modules\MoodleSync\Support\StructureProfile;
 use PHPUnit\Framework\TestCase;
 
-/** 2026-11-12: ESUT's Moodle is Faculty → Department → "Level 100" → "1st Semester"; only a polytechnic preset existed. */
+/** 2026-11-12: IMT's Moodle is Faculty → Department → "Level 100" → "1st Semester"; only a polytechnic preset existed. */
 class StructureProfileUniversityTest extends TestCase
 {
     public function test_university_preset_is_valid(): void

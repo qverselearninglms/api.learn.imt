@@ -81,7 +81,7 @@ class CredoExportAuditTest extends TestCase
         $u = $this->u;
         $lines = [
             'DATE,PAYMENT REFERENCE,TRANSACTION REFERENCE,CRN,DEBITED AMOUNT,FEE AMOUNT,SETTLED AMOUNT,STATUS,CUSTOMER NAME,CUSTOMER EMAIL,SERVICE CODE,SERVICE NAME,CUSTOMER PHONE,PAYMENT METHOD,ATTEMPT COUNT',
-            "1/5/2031 9:15,PAYA$u,TRA$u,1,30450,450,30000,Successful,Ada Obi$u,ada$u@test.local,0013098YA2VG,Esut Odl,,Bank Transfer,0",
+            "1/5/2031 9:15,PAYA$u,TRA$u,1,30450,450,30000,Successful,Ada Obi$u,ada$u@test.local,0013098YA2VG,IMT,,Bank Transfer,0",
             "1/6/2031 10:00,PAYB$u,TRB$u,2,30450,450,30000,Successful,Bob Eze$u,bob$u@test.local,,,,Card,1",
             "1/8/2031 11:00,PAYC$u,TRC$u,3,30450,450,30000,Successful,Cy Ani$u,someone-else$u@test.local,,,{$this->cy->phone_number},Card,1",
             "1/8/2031 12:00,PAYP$u,TRP$u,4,30450,450,30000,Pending,Ada Obi$u,ada$u@test.local,,,,Card,2",
