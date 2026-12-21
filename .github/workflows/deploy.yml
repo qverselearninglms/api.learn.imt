@@ -91,7 +91,6 @@ jobs:
       - name: Build deployment package
         env:
           APP_ENV_FILE: ${{ secrets.APP_ENV_FILE }}
-          FRONTEND_URL_OVERRIDE: ${{ secrets.FRONTEND_URL }}
           WILL_SYNC_ENV: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_env }}
         run: |
           rm -rf deploy-package
@@ -103,14 +102,6 @@ jobs:
           # script text), so quotes, $ and spaces in values cannot break this
           # step. CRLF line endings from a Windows paste are stripped.
           printf '%s\n' "$APP_ENV_FILE" | tr -d '\r' > deploy-package/.env
-
-          # Optional FRONTEND_URL secret: when set, it replaces the
-          # FRONTEND_URL line from APP_ENV_FILE, so the portal address can be
-          # changed without rewriting the whole .env secret.
-          if [ -n "$FRONTEND_URL_OVERRIDE" ]; then
-            sed -i '/^FRONTEND_URL=/d' deploy-package/.env
-            printf 'FRONTEND_URL=%s\n' "$FRONTEND_URL_OVERRIDE" >> deploy-package/.env
-          fi
 
           if [ "$WILL_SYNC_ENV" = "true" ]; then
             # Fail here, before anything on the server is touched.
