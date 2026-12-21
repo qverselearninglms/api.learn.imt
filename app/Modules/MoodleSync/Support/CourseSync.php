@@ -26,8 +26,8 @@ use Throwable;
  *   - DEACTIVATE   a course the LMS does not have that has history (kept, hidden)
  *   - PULL         an LMS course the portal has no course for
  *
- * Codes match ignoring spaces, punctuation, case and an optional four-letter
- * institution prefix ("ABCD-CSC 112" = "ABCDCSC112" = "CSC 112"). Two code paths used to make
+ * Codes match ignoring spaces, punctuation, case and an institution prefix
+ * (INSTITUTION_PREFIXES: "IMT-CSC 112" = "IMTCSC112" = "CSC 112"). Two code paths used to make
  * different codes for one LMS course (the LMS pull stripped punctuation, the
  * migration did not), which is where duplicates came from.
  */
@@ -58,11 +58,18 @@ final class CourseSync
     ) {
     }
 
+    /**
+     * Prefixes an LMS short name may carry before the course code. Listed, not
+     * "any N letters" (2026-12-21): IMT has three letters, and stripping four
+     * turned "IMTCSC112" into "SC112". ESUT stays for courses imported earlier.
+     */
+    public const INSTITUTION_PREFIXES = ['IMT', 'ESUT'];
+
     public static function key(string $code): string
     {
         $compact = (string) preg_replace('/[^A-Z0-9]/', '', Str::upper($code));
 
-        return (string) preg_replace('/^[A-Z]{4}(?=[A-Z]{2,4}\d)/', '', $compact);
+        return (string) preg_replace('/^(?:' . implode('|', self::INSTITUTION_PREFIXES) . ')(?=[A-Z]{2,4}\d)/', '', $compact);
     }
 
     public function report(): array

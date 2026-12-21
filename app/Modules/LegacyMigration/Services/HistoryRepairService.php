@@ -382,7 +382,7 @@ class HistoryRepairService
 
     private static function norm(?string $code): string
     {
-        return Str::upper(preg_replace('/^[A-Z]{4}-/i', '', preg_replace('/[\s\x{00A0}]+/u', '', (string) $code)));
+        return Str::upper(preg_replace('/^(?:' . implode('|', \App\Modules\MoodleSync\Support\CourseSync::INSTITUTION_PREFIXES) . ')-/i', '', preg_replace('/[\s\x{00A0}]+/u', '', (string) $code)));
     }
 
     private function act(?int $studentId, string $type, string $detail): void
