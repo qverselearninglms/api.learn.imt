@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(base_path('routes/api/auth.php'));
+    Route::middleware('auth:api')->prefix('ai')->group(base_path('routes/api/ai.php'));
+    Route::middleware('auth:api')->prefix('insights')->group(base_path('routes/api/insights.php'));
 
     Route::middleware('auth:api')
         ->prefix('users')

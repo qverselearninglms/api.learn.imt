@@ -38,7 +38,10 @@ return [
             'driver' => 'database',
             'table' => 'jobs',
             'queue' => 'default',
-            'retry_after' => 90,
+            // AI jobs (2026-12-09) always use this connection, whatever the
+            // default is; they can run 15 minutes, so a reservation lasts
+            // longer than the worker timeout and a running job is not taken twice.
+            'retry_after' => 960,
             'after_commit' => false,
         ],
 

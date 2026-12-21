@@ -347,11 +347,11 @@ class MoodleApiClient
      *
      * @return array<int, array{id: int, name?: string, modules?: array<int, array<string, mixed>>}>
      */
-    public function getCourseContents(int $courseId): array
+    public function getCourseContents(int $courseId, bool $includeContents = false): array
     {
         return $this->call('core_course_get_contents', [
             'courseid' => $courseId,
-            'options' => [['name' => 'excludecontents', 'value' => '1']],
+            'options' => [['name' => 'excludecontents', 'value' => $includeContents ? '0' : '1']],
         ]);
     }
 

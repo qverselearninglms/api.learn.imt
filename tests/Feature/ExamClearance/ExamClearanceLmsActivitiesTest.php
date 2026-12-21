@@ -290,7 +290,7 @@ class FakeExamLockMoodle extends MoodleApiClient
         return ['sitename' => 'Fake', 'functions' => array_map(fn (string $n) => ['name' => $n, 'version' => '1'], $names)];
     }
 
-    public function getCourseContents(int $courseId): array
+    public function getCourseContents(int $courseId, bool $includeContents = false): array
     {
         $this->contentsCalls[$courseId] = ($this->contentsCalls[$courseId] ?? 0) + 1;
         if ($this->contentsError !== null) {

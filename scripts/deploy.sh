@@ -184,3 +184,20 @@ if command -v crontab >/dev/null 2>&1; then
 else
   echo "WARNING: crontab not available - add this in cPanel > Cron Jobs: $CRON_LINE"
 fi
+
+# Database queue runner (AI foundation, 2026-12-07). cPanel does not expose a
+# guaranteed system-level Supervisor service to this deploy user, so a
+# single-instance cron worker drains pending jobs and exits when idle. Long
+# AI jobs can run up to 900 seconds; jobs.retry_after is longer to avoid
+# reserving a still-running job twice.
+QUEUE_TAG="# imt-queue-worker:$APP_DIR"
+QUEUE_LINE="* * * * * cd $APP_DIR && flock -n $APP_DIR/storage/framework/queue-worker.lock sh -c '$PHP_BIN artisan ai:queue-heartbeat && exec $PHP_BIN artisan queue:work database --queue=ai,default --timeout=900 --tries=3 --sleep=3 --max-time=55 --stop-when-empty' >> $APP_DIR/storage/logs/queue-worker.log 2>&1 $QUEUE_TAG"
+if command -v crontab >/dev/null 2>&1; then
+  if { crontab -l 2>/dev/null | grep -vF "$QUEUE_TAG" || true; echo "$QUEUE_LINE"; } | crontab -; then
+    echo "Database queue worker cron ensured: $QUEUE_LINE"
+  else
+    echo "WARNING: could not install the database queue worker cron - add it in cPanel > Cron Jobs: $QUEUE_LINE"
+  fi
+else
+  echo "WARNING: crontab not available - add this in cPanel > Cron Jobs: $QUEUE_LINE"
+fi

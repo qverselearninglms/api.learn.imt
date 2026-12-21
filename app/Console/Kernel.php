@@ -13,6 +13,15 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
+        // Insights (2026-12-14): profiles, predictions, outcome labels and retraining, nightly.
+        $schedule->command('insights:run')->dailyAt('01:30')->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/scheduler.log'));
+        $schedule->command('ai:prune-conversations')->dailyAt('02:30')->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/scheduler.log'));
+        $schedule->command('ai:sync-materials')->dailyAt('03:30')->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/scheduler.log'));
+        $schedule->command('ai:check-alerts')->everyFiveMinutes()->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/scheduler.log'));
         // payment_workflow.md — invoices left PENDING past their due date are
         // marked OVERDUE once a day.
         $schedule->call(function (): void {

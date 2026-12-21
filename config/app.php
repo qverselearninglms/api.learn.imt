@@ -81,6 +81,9 @@ return [
     */
     'system_account_email' => env('SYSTEM_ACCOUNT_EMAIL'),
 
+    // How the AI assistants name this school (2026-12-14). Set INSTITUTION_NAME per deployment.
+    'institution_name' => env('INSTITUTION_NAME', 'IMT'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
